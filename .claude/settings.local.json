@@ -1,0 +1,7 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell($ErrorActionPreference='Stop'; $t=\"C:\\\\Users\\\\Pedro H Toniolo\\\\Documents\\\\Projeto AACD\\\\.tools\"; New-Item -ItemType Directory -Force $t | Out-Null; $ProgressPreference='SilentlyContinue'; Invoke-WebRequest \"https://api.adoptium.net/v3/binary/latest/21/ga/windows/x64/jdk/hotspot/normal/eclipse\" -OutFile \"$t\\\\jdk.zip\"; Invoke-WebRequest \"https://archive.apache.org/dist/maven/maven-3/3.9.9/binaries/apache-maven-3.9.9-bin.zip\" -OutFile \"$t\\\\maven.zip\"; Expand-Archive \"$t\\\\jdk.zip\" -DestinationPath \"$t\" -Force; Expand-Archive \"$t\\\\maven.zip\" -DestinationPath \"$t\" -Force; Remove-Item \"$t\\\\jdk.zip\",\"$t\\\\maven.zip\"; Get-ChildItem $t)"
+    ]
+  }
+}
