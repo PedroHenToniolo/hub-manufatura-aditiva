@@ -1,0 +1,70 @@
+package hub;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.Map;
+
+/** Configuração por variáveis de ambiente, com fallback para um arquivo .env local (nunca versionado). */
+public record Config(
+        String env,
+        int port,
+        String mongoUri,
+        String mongoDb,
+        String publicOrigin,
+        boolean cookieSecure,
+        int sessionHours,
+        int pbkdf2Iterations,
+        long uploadMaxBytes,
+        int authRateLimit,
+        boolean seedDemo,
+        String demoPassword,
+        String bootstrapAdminEmail,
+        String bootstrapAdminPassword,
+        Path outboxDir) {
+
+    public boolean isDev() { return "dev".equals(env); }
+
+    public static Config load() {
+        Map<String, String> values = new HashMap<>(readDotEnv(Path.of(".env")));
+        values.putAll(System.getenv());
+        return from(values);
+    }
+
+    public static Config from(Map<String, String> v) {
+        int port = Integer.parseInt(v.getOrDefault("PORT", "8080"));
+        return new Config(
+                v.getOrDefault("APP_ENV", "prod"),
+                port,
+                v.getOrDefault("MONGO_URI", "mongodb://127.0.0.1:27017"),
+                v.getOrDefault("MONGO_DB", "hub_aacd"),
+                v.getOrDefault("PUBLIC_ORIGIN", "http://localhost:" + port),
+                Boolean.parseBoolean(v.getOrDefault("COOKIE_SECURE", "true")),
+                Integer.parseInt(v.getOrDefault("SESSION_HOURS", "8")),
+                Integer.parseInt(v.getOrDefault("PBKDF2_ITERATIONS", "600000")),
+                Long.parseLong(v.getOrDefault("UPLOAD_MAX_MB", "50")) * 1024 * 1024,
+                Integer.parseInt(v.getOrDefault("AUTH_RATE_LIMIT", "10")),
+                Boolean.parseBoolean(v.getOrDefault("SEED_DEMO", "false")),
+                v.get("DEMO_PASSWORD"),
+                v.get("BOOTSTRAP_ADMIN_EMAIL"),
+                v.get("BOOTSTRAP_ADMIN_PASSWORD"),
+                Path.of(v.getOrDefault("OUTBOX_DIR", "data/outbox")));
+    }
+
+    static Map<String, String> readDotEnv(Path file) {
+        Map<String, String> out = new HashMap<>();
+        if (!Files.isRegularFile(file)) return out;
+        try {
+            for (String line : Files.readAllLines(file)) {
+                String t = line.strip();
+                int eq = t.indexOf('=');
+                if (t.isEmpty() || t.startsWith("#") || eq < 1) continue;
+                out.put(t.substring(0, eq).strip(), t.substring(eq + 1).strip());
+            }
+        } catch (IOException e) {
+            throw new IllegalStateException("Não foi possível ler " + file, e);
+        }
+        return out;
+    }
+}

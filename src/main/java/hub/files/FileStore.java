@@ -1,0 +1,83 @@
+package hub.files;
+
+import com.mongodb.client.gridfs.model.GridFSFile;
+import com.mongodb.client.gridfs.model.GridFSUploadOptions;
+import hub.common.ApiException;
+import hub.common.Db;
+import org.bson.Document;
+import org.bson.types.ObjectId;
+
+import java.io.InputStream;
+import java.security.DigestInputStream;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.Locale;
+
+import static com.mongodb.client.model.Filters.eq;
+
+/** Arquivos no GridFS com limite de tamanho, lista de extensões e SHA-256 (ADR-004). */
+public final class FileStore {
+    private final Db db;
+    private final long maxBytes;
+
+    public FileStore(Db db, long maxBytes) {
+        this.db = db;
+        this.maxBytes = maxBytes;
+    }
+
+    public record Incoming(String filename, long size, InputStream content) {}
+
+    /** Grava o arquivo e devolve a referência {fileId, name, sha256, size} para embutir nos registros. */
+    public Document store(Incoming file, List<String> allowedExtensions, Document metadata) {
+        if (file == null) throw ApiException.badRequest("Selecione um arquivo.");
+        String name = sanitize(file.filename());
+        String ext = extension(name);
+        if (!allowedExtensions.contains(ext)) {
+            throw ApiException.badRequest("Extensão ." + ext + " não permitida. Aceitas: " + String.join(", ", allowedExtensions) + ".");
+        }
+        if (file.size() <= 0) throw ApiException.badRequest("Arquivo vazio.");
+        if (file.size() > maxBytes) {
+            throw new ApiException(413, "TOO_LARGE", "Arquivo maior que o limite de " + (maxBytes / 1024 / 1024) + " MB.");
+        }
+        MessageDigest sha = sha256();
+        try (DigestInputStream in = new DigestInputStream(file.content(), sha)) {
+            ObjectId id = db.files.uploadFromStream(name, in, new GridFSUploadOptions().metadata(metadata));
+            String hash = HexFormat.of().formatHex(sha.digest());
+            db.database.getCollection("files.files").updateOne(eq("_id", id),
+                    new Document("$set", new Document("metadata.sha256", hash)));
+            return new Document("fileId", id).append("name", name).append("sha256", hash).append("size", file.size());
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException("Falha ao gravar arquivo", e);
+        }
+    }
+
+    public GridFSFile find(ObjectId id) {
+        GridFSFile f = db.files.find(eq("_id", id)).first();
+        if (f == null) throw ApiException.notFound("Arquivo");
+        return f;
+    }
+
+    public InputStream open(ObjectId id) { return db.files.openDownloadStream(id); }
+
+    static String sanitize(String filename) {
+        String base = filename == null ? "arquivo" : filename.replace('\\', '/');
+        base = base.substring(base.lastIndexOf('/') + 1).replaceAll("[^\\p{L}\\p{N}._\\- ()]", "_").strip();
+        if (base.isEmpty() || base.startsWith(".")) base = "arquivo" + base;
+        return base.length() > 120 ? base.substring(base.length() - 120) : base;
+    }
+
+    static String extension(String name) {
+        int dot = name.lastIndexOf('.');
+        return dot < 0 ? "" : name.substring(dot + 1).toLowerCase(Locale.ROOT);
+    }
+
+    private static MessageDigest sha256() {
+        try {
+            return MessageDigest.getInstance("SHA-256");
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+}

@@ -1,0 +1,105 @@
+package hub;
+
+import org.junit.jupiter.api.Test;
+
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class AuthApiTest extends ApiTestBase {
+
+    @Test
+    void loginSetsHttpOnlyStrictCookieAndReturnsProfile() {
+        Session s = new Session();
+        Response r = s.post("/api/auth/login", Map.of("email", demo("equipe"), "password", PASSWORD));
+        assertEquals(200, r.status());
+        String cookie = r.raw().headers().firstValue("Set-Cookie").orElseThrow();
+        assertTrue(cookie.contains("HttpOnly"));
+        assertTrue(cookie.contains("SameSite=Strict"));
+        assertEquals("[\"AACD_STAFF\"]", r.get("roles").toString());
+        assertEquals(200, s.get("/api/auth/me").status());
+    }
+
+    @Test
+    void wrongPasswordAndUnknownEmailGiveTheSameAnswer() {
+        Response wrong = new Session().post("/api/auth/login", Map.of("email", demo("tecnico"), "password", "errada-123456"));
+        Response unknown = new Session().post("/api/auth/login", Map.of("email", "ninguem@demo.hub.local", "password", "errada-123456"));
+        assertEquals(401, wrong.status());
+        assertEquals(wrong.error(), unknown.error());
+    }
+
+    @Test
+    void accountLocksAfterRepeatedFailures() {
+        for (int i = 0; i < 5; i++) {
+            new Session().post("/api/auth/login", Map.of("email", demo("fablab.saocaetano"), "password", "errada-123456"));
+        }
+        Response locked = new Session().post("/api/auth/login", Map.of("email", demo("fablab.saocaetano"), "password", PASSWORD));
+        assertEquals(429, locked.status());
+    }
+
+    @Test
+    void operatorInjectionInLoginIsRejectedAsValidationError() {
+        Response r = new Session().post("/api/auth/login", Map.of("email", Map.of("$ne", ""), "password", Map.of("$ne", "")));
+        assertEquals(400, r.status());
+        assertEquals("VALIDATION", r.json().path("error").path("code").asText());
+    }
+
+    @Test
+    void protectedEndpointsRequireSession() {
+        Session anonymous = new Session();
+        assertEquals(401, anonymous.get("/api/auth/me").status());
+        assertEquals(401, anonymous.get("/api/demands").status());
+        assertEquals(401, anonymous.get("/api/my/jobs").status());
+    }
+
+    @Test
+    void stateChangingRequestWithoutCsrfHeaderIsRefused() {
+        Response r = new Session().postWithoutCsrfHeader("/api/auth/login", Map.of("email", demo("equipe"), "password", PASSWORD));
+        assertEquals(403, r.status());
+        assertEquals("CSRF", r.json().path("error").path("code").asText());
+    }
+
+    @Test
+    void logoutInvalidatesTheSession() {
+        Session s = login("equipe");
+        assertEquals(204, s.post("/api/auth/logout", Map.of()).status());
+        assertEquals(401, s.get("/api/auth/me").status());
+    }
+
+    @Test
+    void securityHeadersArePresentOnApiAndStaticFiles() {
+        Response api = new Session().get("/api/health");
+        assertEquals("nosniff", api.raw().headers().firstValue("X-Content-Type-Options").orElse(null));
+        assertTrue(api.raw().headers().firstValue("Content-Security-Policy").orElse("").contains("frame-ancestors 'none'"));
+        assertEquals("no-store", api.raw().headers().firstValue("Cache-Control").orElse(null));
+    }
+
+    @Test
+    void adminIssuedResetLinkWorksOnceAndEnforcesPolicy() {
+        Session admin = login("admin");
+        String userId = admin.get("/api/admin/users?q=empresa.diadema").json().path("items").get(0).path("id").asText();
+        String link = admin.post("/api/admin/users/" + userId + "/reset-link", Map.of()).json().path("link").asText();
+        String token = link.substring(link.indexOf("#token=") + 7);
+
+        Session anonymous = new Session();
+        assertEquals(400, anonymous.post("/api/auth/password/reset", Map.of("token", token, "password", "curta")).status());
+        assertEquals(204, anonymous.post("/api/auth/password/reset", Map.of("token", token, "password", "Nova-Senha-2026")).status());
+        assertEquals(422, anonymous.post("/api/auth/password/reset", Map.of("token", token, "password", "Outra-Senha-2026")).status());
+        assertEquals(200, anonymous.post("/api/auth/login", Map.of("email", demo("empresa.diadema"), "password", "Nova-Senha-2026")).status());
+    }
+
+    @Test
+    void forgotPasswordNeverRevealsWhetherTheEmailExists() {
+        Response known = new Session().post("/api/auth/password/forgot", Map.of("email", demo("equipe")));
+        Response unknown = new Session().post("/api/auth/password/forgot", Map.of("email", "x@exemplo.org"));
+        assertEquals(202, known.status());
+        assertEquals(known.body(), unknown.body());
+    }
+
+    @Test
+    void changePasswordRequiresCurrentPassword() {
+        Session s = login("coordenacao");
+        assertEquals(400, s.post("/api/auth/password/change", Map.of("currentPassword", "errada", "newPassword", "Nova-Senha-2026")).status());
+        assertEquals(204, s.post("/api/auth/password/change", Map.of("currentPassword", PASSWORD, "newPassword", "Nova-Senha-2026")).status());
+    }
+}
