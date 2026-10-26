@@ -1,0 +1,7 @@
+.tools/
+.data/
+data/
+target/
+.env
+.git/
+.claude/

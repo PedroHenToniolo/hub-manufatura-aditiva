@@ -8,6 +8,8 @@ import hub.auth.Permission;
 import hub.auth.Role;
 import hub.common.ApiException;
 import hub.common.Body;
+import hub.common.RateLimiter;
+import hub.common.RequestContext;
 import hub.demands.DemandAction;
 import hub.demands.DemandService;
 import hub.demands.DemandStatus;
@@ -48,17 +50,17 @@ public final class ApiRoutes {
                 .append("demoMode", s.config().seedDemo())));
         app.get("/api/public/overview", ctx -> json(ctx, s.reports().publicOverview()));
         app.post("/api/public/partners", ctx -> {
-            registerLimiter.check("register:" + ctx.ip());
+            registerLimiter.check("register:" + RequestContext.ip());
             created(ctx, s.partners().register(body(ctx)));
         });
 
         app.post("/api/auth/login", ctx -> {
-            authLimiter.check("login:" + ctx.ip());
+            authLimiter.check("login:" + RequestContext.ip());
             Body b = body(ctx);
             String email = b.email("email", true);
             String password = b.text("password", 1, 128);
             b.validate();
-            var login = s.auth().login(email, password);
+            var login = s.auth().login(email, password, RequestContext.ip());
             HttpSetup.setSessionCookie(ctx, login.token(), secure, hours);
             json(ctx, me(s, login.user()));
         });
@@ -69,7 +71,7 @@ public final class ApiRoutes {
         });
         app.get("/api/auth/me", ctx -> json(ctx, me(s, user(ctx))));
         app.post("/api/auth/password/forgot", ctx -> {
-            authLimiter.check("forgot:" + ctx.ip());
+            authLimiter.check("forgot:" + RequestContext.ip());
             Body b = body(ctx);
             String email = b.email("email", true);
             b.validate();
@@ -78,7 +80,7 @@ public final class ApiRoutes {
             json(ctx, Map.of("message", "Se o e-mail estiver cadastrado, enviaremos as instruções de redefinição."));
         });
         app.post("/api/auth/password/reset", ctx -> {
-            authLimiter.check("reset:" + ctx.ip());
+            authLimiter.check("reset:" + RequestContext.ip());
             Body b = body(ctx);
             String token = b.text("token", 20, 100);
             String password = b.text("password", 1, 128);
@@ -91,7 +93,7 @@ public final class ApiRoutes {
             String current = b.text("currentPassword", 1, 128);
             String next = b.text("newPassword", 1, 128);
             b.validate();
-            s.auth().changePassword(user(ctx), current, next);
+            s.auth().changePassword(user(ctx), current, next, sessionToken(ctx));
             ctx.status(204);
         });
 

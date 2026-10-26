@@ -72,6 +72,9 @@ async function demandForm(view, ctx, existing) {
   const selectedProtocol = existing && existing.protocol ? `${existing.protocol.protocolId}|${existing.protocol.version}` : '';
   const protocolOptions = [{ value: '', label: options.protocols.length ? 'Selecione (obrigatório para abrir)' : 'Nenhum protocolo homologado disponível' }]
     .concat(options.protocols.map((p) => ({ value: `${p.protocolId}|${p.version}`, label: `${p.code} v${p.version} — ${p.title}` })));
+  if (selectedProtocol && !protocolOptions.some((o) => o.value === selectedProtocol)) {
+    protocolOptions.push({ value: selectedProtocol, label: `${existing.protocol.code} v${existing.protocol.version} — versão atual desta demanda (não está mais homologada para novas demandas)` });
+  }
   const form = h('form', { class: 'card', novalidate: true },
     field({ label: 'Título', name: 'title', required: true, value: existing?.title, attrs: { maxlength: 160 } }),
     field({ label: 'Descrição técnica', name: 'technicalDescription', type: 'textarea', required: true, value: existing?.technicalDescription,

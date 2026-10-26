@@ -1,6 +1,4 @@
-package hub.web;
-
-import hub.common.ApiException;
+package hub.common;
 
 import java.time.Clock;
 import java.util.ArrayDeque;
@@ -21,16 +19,35 @@ public final class RateLimiter {
         this.clock = clock;
     }
 
+    /** Conta a tentativa e recusa se o limite da janela já foi atingido. */
     public void check(String key) {
-        long now = clock.millis();
-        Deque<Long> q = hits.computeIfAbsent(key, k -> new ArrayDeque<>());
+        ensureAllowed(key);
+        record(key);
+    }
+
+    /** Recusa sem contar (para limites que só contam falhas). */
+    public void ensureAllowed(String key) {
+        Deque<Long> q = hits.get(key);
+        if (q == null) return;
         synchronized (q) {
-            while (!q.isEmpty() && q.peekFirst() <= now - windowMillis) q.pollFirst();
+            prune(q);
             if (q.size() >= limit) {
                 throw new ApiException(429, "RATE_LIMITED", "Muitas tentativas. Aguarde alguns minutos e tente novamente.");
             }
-            q.addLast(now);
+        }
+    }
+
+    public void record(String key) {
+        Deque<Long> q = hits.computeIfAbsent(key, k -> new ArrayDeque<>());
+        synchronized (q) {
+            prune(q);
+            q.addLast(clock.millis());
         }
         if (hits.size() > 10_000) hits.entrySet().removeIf(e -> e.getValue().isEmpty());
+    }
+
+    private void prune(Deque<Long> q) {
+        long now = clock.millis();
+        while (!q.isEmpty() && q.peekFirst() <= now - windowMillis) q.pollFirst();
     }
 }

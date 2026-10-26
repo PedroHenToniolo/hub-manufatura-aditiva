@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      mongo:
+        image: mongo:8.0
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.runCommand({ping:1})'"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Testes (unitários e integração com MongoDB)
+        run: mvn -B test
+        env:
+          MONGO_URI: mongodb://127.0.0.1:27017
+      - name: Verificar sintaxe do JavaScript
+        run: for f in $(find src/main/resources/public/js -name '*.js'); do node --check "$f"; done
+      - name: Empacotar
+        run: mvn -B -DskipTests package

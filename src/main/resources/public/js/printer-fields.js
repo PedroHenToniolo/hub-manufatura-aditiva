@@ -1,14 +1,14 @@
-﻿// Campos de impressora, usados no cadastro pÃºblico e na Ã¡rea do parceiro.
+// Campos de impressora, usados no cadastro público e na área do parceiro.
 import { h, field, checkboxes, checkedValues, intOrNull, numberOrNull, label } from './ui.js';
 
-/** Bloco de campos de uma impressora; prefix diferencia nomes quando hÃ¡ vÃ¡rias no mesmo formulÃ¡rio. */
+/** Bloco de campos de uma impressora; prefix diferencia nomes quando há várias no mesmo formulário. */
 export function printerFields(catalog, prefix = '', printer = {}) {
   const v = printer.buildVolume || {};
-  const statusField = printer.id ? field({ label: 'SituaÃ§Ã£o', name: prefix + 'status', type: 'select', value: printer.status || 'DISPONIVEL',
+  const statusField = printer.id ? field({ label: 'Situação', name: prefix + 'status', type: 'select', value: printer.status || 'DISPONIVEL',
     options: ['DISPONIVEL', 'MANUTENCAO', 'INATIVA'].map((s) => ({ value: s, label: label(s) })) }) : null;
   return [
     h('div', { class: 'row' },
-      field({ label: 'Nome ou identificaÃ§Ã£o', name: prefix + 'name', required: true, value: printer.name, attrs: { maxlength: 80 } }),
+      field({ label: 'Nome ou identificação', name: prefix + 'name', required: true, value: printer.name, attrs: { maxlength: 80 } }),
       field({ label: 'Modelo', name: prefix + 'model', value: printer.model, attrs: { maxlength: 120 } })),
     h('div', { class: 'row' },
       field({ label: 'Tecnologia', name: prefix + 'technology', type: 'select', required: true, value: printer.technology,
@@ -16,13 +16,13 @@ export function printerFields(catalog, prefix = '', printer = {}) {
       field({ label: 'Bico (mm)', name: prefix + 'nozzleMm', type: 'number', value: printer.nozzleMm, hint: 'Opcional, para FDM.', attrs: { step: '0.05', min: '0.1', max: '3' } }),
       statusField),
     h('fieldset', {},
-      h('legend', { text: 'Volume de impressÃ£o (mm) *' }),
+      h('legend', { text: 'Volume de impressão (mm) *' }),
       h('div', { class: 'row' },
         field({ label: 'X', name: prefix + 'buildVolume.x', type: 'number', required: true, value: v.x, attrs: { min: 1, max: 5000 } }),
         field({ label: 'Y', name: prefix + 'buildVolume.y', type: 'number', required: true, value: v.y, attrs: { min: 1, max: 5000 } }),
         field({ label: 'Z', name: prefix + 'buildVolume.z', type: 'number', required: true, value: v.z, attrs: { min: 1, max: 5000 } }))),
     checkboxes('Materiais suportados *', prefix + 'materials', catalog.materials, printer.materials || []),
-    field({ label: 'ObservaÃ§Ãµes', name: prefix + 'notes', type: 'textarea', value: printer.notes, attrs: { maxlength: 500, rows: 2 } }),
+    field({ label: 'Observações', name: prefix + 'notes', type: 'textarea', value: printer.notes, attrs: { maxlength: 500, rows: 2 } }),
   ];
 }
 

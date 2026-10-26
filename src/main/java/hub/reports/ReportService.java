@@ -28,7 +28,7 @@ import static com.mongodb.client.model.Filters.*;
 import static com.mongodb.client.model.Sorts.ascending;
 import static com.mongodb.client.model.Sorts.descending;
 
-/** PainÃ©is e relatÃ³rios operacionais (somente dados agregados, sem referÃªncia de paciente). */
+/** Painéis e relatórios operacionais (somente dados agregados, sem referência de paciente). */
 public final class ReportService {
     private static final List<String> CLOSED = List.of("CONCLUIDA", "CANCELADA", "ENTREGA_REGISTRADA");
     private final Db db;
@@ -104,7 +104,7 @@ public final class ReportService {
         Permission.REPORTS_VIEW.require(user);
         LocalDate start = from == null ? LocalDate.now(MatchingService.ZONE).minusMonths(6).withDayOfMonth(1) : from;
         LocalDate end = to == null ? LocalDate.now(MatchingService.ZONE) : to;
-        if (end.isBefore(start)) throw ApiException.badRequest("A data final deve ser posterior Ã  inicial.");
+        if (end.isBefore(start)) throw ApiException.badRequest("A data final deve ser posterior à inicial.");
         Date startAt = Date.from(start.atStartOfDay().toInstant(ZoneOffset.UTC));
         Date endAt = Date.from(end.plusDays(1).atStartOfDay().toInstant(ZoneOffset.UTC));
 
@@ -136,7 +136,7 @@ public final class ReportService {
                 Aggregates.sort(descending("approved")))).into(new ArrayList<>());
 
         long refusals = db.demands.aggregate(List.of(Aggregates.unwind("$assignments"),
-                Aggregates.match(and(eq("assignments.endReason", "RECUSADA"), gte("assignments.endedAt", startAt), lt("assignments.endedAt", endAt))),
+                Aggregates.match(and(eq("assignments.endReason", "REFUSE"), gte("assignments.endedAt", startAt), lt("assignments.endedAt", endAt))),
                 Aggregates.count("n"))).into(new ArrayList<>()).stream().findFirst().map(d -> d.getInteger("n").longValue()).orElse(0L);
 
         return new Document("period", new Document("from", start.toString()).append("to", end.toString()))
@@ -151,7 +151,7 @@ public final class ReportService {
                 .append("currentByStatus", countBy(db.demands, null, "$status"));
     }
 
-    /** NÃºmeros pÃºblicos da rede â€” sem nenhuma informaÃ§Ã£o clÃ­nica. */
+    /** Números públicos da rede — sem nenhuma informação clínica. */
     public Document publicOverview() {
         Bson approved = and(eq("kind", "PARTNER"), eq("accreditation.status", "APROVADO"));
         List<String> cities = db.organizations.distinct("city", approved, String.class).into(new ArrayList<>());
@@ -180,6 +180,4 @@ public final class ReportService {
         collection.aggregate(pipeline).forEach(d -> out.put(String.valueOf(d.get("_id")), d.getInteger("n")));
         return out;
     }
-
-    static List<String> statuses() { return Arrays.stream(DemandStatus.values()).map(Enum::name).toList(); }
 }

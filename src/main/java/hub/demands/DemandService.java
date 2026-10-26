@@ -35,11 +35,11 @@ import static com.mongodb.client.model.Sorts.*;
 /** Cadastro, consulta, arquivos versionados, ocorrências e evidências de demandas. */
 public final class DemandService {
     public static final List<String> OCCURRENCE_TYPES = List.of("ATRASO", "FALHA_IMPRESSAO", "FALTA_MATERIAL", "EQUIPAMENTO", "LOGISTICA", "OUTRO");
+    static final int MAX_FILES = 50;
+    static final int MAX_EVIDENCE_PER_CYCLE = 20;
     private static final Pattern PATIENT_REF = Pattern.compile("^[A-Za-z0-9._-]{3,40}$");
     private static final Pattern LOOKS_LIKE_CPF = Pattern.compile("^\\d{11}$|^\\d{3}\\.\\d{3}\\.\\d{3}-\\d{2}$");
     private static final List<String> EDITABLE = List.of("RASCUNHO", "ABERTA");
-    static final List<String> WITH_PARTNER = Arrays.stream(DemandStatus.values())
-            .filter(DemandStatus::isWithPartner).map(Enum::name).toList();
 
     private final Db db;
     private final Settings settings;
@@ -72,7 +72,7 @@ public final class DemandService {
             where.add(lt("dueDate", today()));
             where.add(nin("status", List.of("CONCLUIDA", "CANCELADA", "ENTREGA_REGISTRADA")));
         }
-        if ("producao".equals(f.view())) where.add(in("status", WITH_PARTNER));
+        if ("producao".equals(f.view())) where.add(in("status", DemandStatus.WITH_PARTNER));
         if ("qualidade".equals(f.view())) where.add(in("status", List.of("AGUARDANDO_INSPECAO", "RETRABALHO", "REPROVADA", "APROVADA")));
         Bson filter = where.isEmpty() ? new Document() : and(where);
         Bson sort = orderBy(ascending("finalRank"), descending("priorityRank"), ascending("dueDate"), ascending("code"));
@@ -159,6 +159,9 @@ public final class DemandService {
         if (!EDITABLE.contains(d.getString("status"))) {
             throw ApiException.rule("Arquivos só podem ser enviados com a demanda em rascunho ou aberta.");
         }
+        if (d.getList("files", Document.class, List.of()).size() >= MAX_FILES) {
+            throw ApiException.rule("Limite de " + MAX_FILES + " versões de arquivo por demanda atingido.");
+        }
         Document ref = files.store(upload, settings.allowedExtensions(),
                 new Document("ownerType", "DEMAND").append("ownerId", id).append("kind", "FABRICACAO").append("uploadedBy", user.id()));
         String name = logicalName == null ? ref.getString("name") : logicalName;
@@ -179,9 +182,10 @@ public final class DemandService {
             updated.add(copy);
         }
         updated.add(entry);
-        updateGuarded(d, Updates.combine(Updates.set("files", updated), Updates.set("updatedAt", new Date()), Updates.inc("version", 1),
+        updateGuardedOrDiscard(d, Updates.combine(Updates.set("files", updated), Updates.set("updatedAt", new Date()), Updates.inc("version", 1),
                 Updates.push("history", DemandViews.history(null, "Arquivo enviado", null, null, user, null, null,
-                        new Document("file", name).append("version", version).append("sha256", ref.getString("sha256"))))));
+                        new Document("file", name).append("version", version).append("sha256", ref.getString("sha256"))))),
+                ref.getObjectId("fileId"));
         audit.record(user, "DEMAND_FILE_UPLOADED", "demand", id,
                 new Document("file", name).append("version", version).append("sha256", ref.getString("sha256")));
         return get(user, id);
@@ -254,14 +258,21 @@ public final class DemandService {
         } else {
             throw ApiException.validation(Map.of("kind", "Tipo de evidência inválido."));
         }
+        int cycle = d.getInteger("productionCycle", 0);
+        long sameCycle = d.getList("evidence", Document.class, List.of()).stream()
+                .filter(e -> kind.equals(e.getString("kind")) && e.getInteger("cycle", -1) == cycle).count();
+        if (sameCycle >= MAX_EVIDENCE_PER_CYCLE) {
+            throw ApiException.rule("Limite de " + MAX_EVIDENCE_PER_CYCLE + " evidências deste tipo por ciclo atingido.");
+        }
         Document ref = files.store(upload, settings.allowedExtensions(),
                 new Document("ownerType", "DEMAND").append("ownerId", id).append("kind", kind).append("uploadedBy", user.id()));
         Document evidence = ref.append("kind", kind).append("description", description)
-                .append("cycle", d.getInteger("productionCycle", 0)).append("organizationId", org)
+                .append("cycle", cycle).append("organizationId", org)
                 .append("uploadedAt", new Date()).append("uploadedBy", user.id()).append("uploadedByName", user.name());
-        updateGuarded(d, Updates.combine(Updates.push("evidence", evidence), Updates.set("updatedAt", new Date()), Updates.inc("version", 1),
+        updateGuardedOrDiscard(d, Updates.combine(Updates.push("evidence", evidence), Updates.set("updatedAt", new Date()), Updates.inc("version", 1),
                 Updates.push("history", DemandViews.history(null, "Evidência anexada", null, null, user, null, org,
-                        new Document("kind", kind).append("file", ref.getString("name")).append("sha256", ref.getString("sha256"))))));
+                        new Document("kind", kind).append("file", ref.getString("name")).append("sha256", ref.getString("sha256"))))),
+                ref.getObjectId("fileId"));
         audit.record(user, "DEMAND_EVIDENCE_UPLOADED", "demand", id, new Document("kind", kind).append("sha256", ref.getString("sha256")));
         return get(user, id);
     }
@@ -293,6 +304,15 @@ public final class DemandService {
         long changed = db.demands.updateOne(and(eq("_id", d.getObjectId("_id")), eq("version", d.getInteger("version")),
                 eq("status", d.getString("status"))), update).getModifiedCount();
         if (changed == 0) throw ApiException.conflict("A demanda foi alterada por outra pessoa. Recarregue a página e tente novamente.");
+    }
+
+    private void updateGuardedOrDiscard(Document d, Bson update, ObjectId storedFile) {
+        try {
+            updateGuarded(d, update);
+        } catch (RuntimeException e) {
+            files.discard(storedFile);
+            throw e;
+        }
     }
 
     Document selectedVersion(Document d) {
@@ -341,6 +361,9 @@ public final class DemandService {
         if (due != null && due.isBefore(LocalDate.now(MatchingService.ZONE)) && (existing == null || !due.toString().equals(existing.getString("dueDate")))) {
             b.reject("dueDate", "O prazo não pode estar no passado.");
         }
+        if (due == null && existing != null && !"RASCUNHO".equals(existing.getString("status"))) {
+            b.reject("dueDate", "Demandas abertas precisam de prazo.");
+        }
         f.append("dueDate", due == null ? null : due.toString());
         String patientRef = b.optText("patientRef", 40);
         if (patientRef != null && (!PATIENT_REF.matcher(patientRef).matches() || LOOKS_LIKE_CPF.matcher(patientRef).matches())) {
@@ -349,7 +372,7 @@ public final class DemandService {
         f.append("patientRef", patientRef);
         f.append("requirements", settings.parseRequirements(b.child("requirements")));
         f.append("internalNotes", b.optText("internalNotes", 2000));
-        f.append("protocol", protocolSelection(b));
+        f.append("protocol", protocolSelection(b, existing == null ? null : existing.get("protocol", Document.class)));
         String responsible = b.optText("responsibleUserId", 24);
         if (responsible != null) {
             Document r = ObjectId.isValid(responsible) ? db.users.find(and(eq("_id", new ObjectId(responsible)),
@@ -362,13 +385,18 @@ public final class DemandService {
         return f;
     }
 
-    private Document protocolSelection(Body b) {
+    /** Nova seleção precisa ser homologada; manter a versão atual é sempre permitido (mesmo se retirada depois). */
+    private Document protocolSelection(Body b, Document current) {
         String protocolId = b.optText("protocolId", 24);
         Integer version = b.optInteger("protocolVersion", 1, 10_000);
         if (protocolId == null) return null;
         if (!ObjectId.isValid(protocolId) || version == null) {
             b.reject("protocolId", "Selecione protocolo e versão.");
             return null;
+        }
+        if (current != null && new ObjectId(protocolId).equals(current.getObjectId("protocolId"))
+                && version.equals(current.getInteger("version"))) {
+            return current;
         }
         Document v = protocols.version(new ObjectId(protocolId), version);
         if (v == null || !"HOMOLOGADA".equals(v.getString("status"))) {

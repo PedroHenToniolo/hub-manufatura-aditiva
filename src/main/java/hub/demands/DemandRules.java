@@ -46,6 +46,20 @@ public final class DemandRules {
         return blockers;
     }
 
+    /**
+     * Requisitos usados na correspondência: o protocolo é o piso. A demanda só acrescenta o que o
+     * protocolo não define (tecnologia, volume) e materiais adicionais; nunca remove exigência do protocolo.
+     */
+    public static Document effectiveRequirements(Document demand, Document protocol) {
+        Document d = demand == null ? new Document() : demand;
+        Document p = protocol == null ? new Document() : protocol;
+        List<String> materials = new ArrayList<>(p.getList("materials", String.class, List.of()));
+        for (String m : d.getList("materials", String.class, List.of())) if (!materials.contains(m)) materials.add(m);
+        return new Document("technology", p.getString("technology") != null ? p.getString("technology") : d.getString("technology"))
+                .append("materials", materials)
+                .append("minVolume", p.get("minVolume") != null ? p.get("minVolume") : d.get("minVolume"));
+    }
+
     public static List<String> completeBlockers(Document demand) {
         List<String> blockers = new ArrayList<>();
         int cycle = demand.getInteger("productionCycle", 0);

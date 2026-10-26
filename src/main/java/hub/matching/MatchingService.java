@@ -4,6 +4,7 @@ import com.mongodb.client.model.Accumulators;
 import com.mongodb.client.model.Aggregates;
 import hub.admin.Settings;
 import hub.common.Db;
+import hub.demands.DemandRules;
 import hub.demands.DemandStatus;
 import hub.matching.Matcher.*;
 import org.bson.Document;
@@ -35,7 +36,10 @@ public final class MatchingService {
     }
 
     public static Criteria criteria(Document demand) {
-        Document req = demand.get("requirements", new Document());
+        Document protocol = demand.get("protocol", Document.class);
+        Document snapshot = protocol == null ? null : protocol.get("snapshot", Document.class);
+        Document req = DemandRules.effectiveRequirements(demand.get("requirements", Document.class),
+                snapshot == null ? null : snapshot.get("requirements", Document.class));
         String due = demand.getString("dueDate");
         return new Criteria(req.getString("technology"), req.getList("materials", String.class, List.of()),
                 Settings.toVolume(req.get("minVolume")), due == null ? null : LocalDate.parse(due), LocalDate.now(ZONE));
@@ -97,7 +101,7 @@ public final class MatchingService {
     }
 
     private Map<ObjectId, Integer> activeJobsByOrg() {
-        List<String> active = Arrays.stream(DemandStatus.values()).filter(DemandStatus::isWithPartner).map(Enum::name).toList();
+        List<String> active = DemandStatus.WITH_PARTNER;
         Map<ObjectId, Integer> load = new HashMap<>();
         db.demands.aggregate(List.of(
                 Aggregates.match(and(in("status", active), ne("assignedOrgId", null))),

@@ -64,7 +64,7 @@ public final class AdminService {
         } catch (MongoWriteException e) {
             throw ApiException.conflict("Já existe um usuário com este e-mail.");
         }
-        String link = auth.issueToken(id, "INVITE", AuthService.INVITE_TOKEN_TTL);
+        String link = auth.issueToken(id, "INVITE", AuthService.INVITE_TOKEN_TTL, admin);
         audit.record(admin, "USER_CREATED", "user", id, new Document("email", email).append("roles", fields.get("roles")));
         return new Document("user", db.users.find(eq("_id", id)).projection(USER_PROJECTION).first())
                 .append("inviteLink", link).append("expiresInHours", AuthService.INVITE_TOKEN_TTL.toHours());
@@ -94,7 +94,7 @@ public final class AdminService {
         Permission.USERS_MANAGE.require(admin);
         Document user = db.users.find(eq("_id", id)).first();
         if (user == null) throw ApiException.notFound("Usuário");
-        String link = auth.issueToken(id, "RESET", AuthService.RESET_TOKEN_TTL);
+        String link = auth.issueToken(id, "RESET", AuthService.RESET_TOKEN_TTL, admin);
         audit.record(admin, "USER_RESET_LINK_ISSUED", "user", id, null);
         return new Document("link", link).append("expiresInMinutes", AuthService.RESET_TOKEN_TTL.toMinutes());
     }

@@ -18,6 +18,7 @@ public record Config(
         int pbkdf2Iterations,
         long uploadMaxBytes,
         int authRateLimit,
+        String trustedProxy,
         boolean seedDemo,
         String demoPassword,
         String bootstrapAdminEmail,
@@ -45,12 +46,15 @@ public record Config(
                 Integer.parseInt(v.getOrDefault("PBKDF2_ITERATIONS", "600000")),
                 Long.parseLong(v.getOrDefault("UPLOAD_MAX_MB", "50")) * 1024 * 1024,
                 Integer.parseInt(v.getOrDefault("AUTH_RATE_LIMIT", "10")),
+                blankToNull(v.get("TRUSTED_PROXY")),
                 Boolean.parseBoolean(v.getOrDefault("SEED_DEMO", "false")),
                 v.get("DEMO_PASSWORD"),
                 v.get("BOOTSTRAP_ADMIN_EMAIL"),
                 v.get("BOOTSTRAP_ADMIN_PASSWORD"),
                 Path.of(v.getOrDefault("OUTBOX_DIR", "data/outbox")));
     }
+
+    private static String blankToNull(String s) { return s == null || s.isBlank() ? null : s.strip(); }
 
     static Map<String, String> readDotEnv(Path file) {
         Map<String, String> out = new HashMap<>();

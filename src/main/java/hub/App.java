@@ -89,7 +89,7 @@ public final class App {
                 sf.headers.put("Cache-Control", "no-cache");
             });
         });
-        HttpSetup.install(app, s.auth(), s.config().publicOrigin());
+        HttpSetup.install(app, s.auth(), s.config().publicOrigin(), s.config().trustedProxy(), s.config().cookieSecure());
         ApiRoutes.register(app, s);
         return app;
     }

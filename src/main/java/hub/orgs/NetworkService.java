@@ -64,7 +64,7 @@ public final class NetworkService {
         org.append("team", db.users.find(eq("organizationId", orgId))
                 .projection(new Document("name", 1).append("orgManager", 1).append("active", 1))
                 .sort(ascending("name")).into(new ArrayList<>()));
-        List<String> active = Arrays.stream(DemandStatus.values()).filter(DemandStatus::isWithPartner).map(Enum::name).toList();
+        List<String> active = DemandStatus.WITH_PARTNER;
         org.append("activeJobs", db.demands.countDocuments(and(eq("assignedOrgId", orgId), in("status", active))));
         org.append("completedJobs", db.demands.countDocuments(and(eq("assignedOrgId", orgId), eq("status", "CONCLUIDA"))));
         org.append("allowedActions", allowedActions(user, org));

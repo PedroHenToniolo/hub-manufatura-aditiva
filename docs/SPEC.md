@@ -32,6 +32,8 @@ A plataforma **apoia** a operação e **registra decisões de profissionais**. E
 | A5 | Envio de e-mail (recuperação de senha, convite de equipe) | Não há servidor de e-mail definido. Implementado: token expirável e de uso único; em `APP_ENV=dev` a mensagem é gravada em `data/outbox/`; em qualquer ambiente o administrador pode gerar um link de redefinição exibido uma única vez. **Envio SMTP não implementado** (pendência). |
 | A6 | Financiamento (PRONAS, Lei do Bem), sustentação pós-disciplina, Anvisa | Fora do escopo do software. |
 | A7 | Python | Não há necessidade concreta; não é usado. |
+| A8 | Ponto de entrega para cálculo de proximidade | Configurável pelo administrador. O padrão é o centro de São Paulo, rotulado como padrão a ajustar; coordenadas dos municípios do Grande ABC são o centro aproximado e servem só para estimativa. |
+| A9 | Inspeção física com evidências (fotos, medições) | Evidências são arquivos anexados ao ciclo de produção; aprovar exige ao menos uma evidência e todos os itens do checklist conformes. O conteúdo das evidências é avaliado pelo responsável técnico, não pelo sistema. |
 
 ## 2. Perfis e matriz de permissões
 
@@ -71,6 +73,10 @@ Toda verificação acontece no servidor (`AccessPolicy`). Legenda: ✔ permitido
 | Arquivos: download | — | ✔ | ✔ | ◐ (arquivos congelados dos seus trabalhos ativos) |
 
 O administrador não acessa demandas por padrão (minimização). Se precisar, recebe também o perfil correspondente — e isso fica auditado.
+
+Perfis da AACD e de administração podem ser acumulados (ex.: equipe + responsável técnico). O perfil `PARTNER` é exclusivo: não se combina com perfis da AACD nem de administração, para manter a segregação entre quem produz e quem distribui/valida, e exige vínculo com uma instituição parceira.
+
+O responsável AACD de uma demanda é, por padrão, quem a criou (pode ser outro usuário ativo da equipe via API).
 
 ## 3. Fluxos
 

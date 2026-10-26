@@ -19,6 +19,7 @@ import org.bson.types.ObjectId;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.Objects;
 
 import static com.mongodb.client.model.Filters.*;
 import static com.mongodb.client.model.Sorts.ascending;
@@ -26,6 +27,7 @@ import static com.mongodb.client.model.Sorts.ascending;
 /** Autoatendimento do parceiro: cadastro, organização, disponibilidade, impressoras, equipe e documentos. */
 public final class PartnerService {
     public static final List<String> PRINTER_STATUSES = List.of("DISPONIVEL", "MANUTENCAO", "INATIVA");
+    static final int MAX_DOCUMENTS = 30;
 
     private final Db db;
     private final Settings settings;
@@ -112,6 +114,7 @@ public final class PartnerService {
         sets.add(Updates.set("contact", contactDoc));
         sets.add(Updates.set("updatedAt", new Date()));
         db.organizations.updateOne(eq("_id", org.getObjectId("_id")), Updates.combine(sets));
+        db.demands.updateMany(eq("assignedOrgId", org.getObjectId("_id")), Updates.set("assignedOrgName", fields.getString("name")));
         refreshPrecheck(org.getObjectId("_id"));
         audit.record(user, "ORGANIZATION_UPDATED", "organization", org.getObjectId("_id"), null);
         return myOrganization(user);
@@ -161,15 +164,23 @@ public final class PartnerService {
         Document existing = requireOwnPrinter(user, printerId);
         Document p = printerFields(b);
         b.validate();
-        if (existing.get("reservedFor") != null && !"DISPONIVEL".equals(p.getString("status"))) {
-            throw ApiException.rule("Esta impressora está reservada para um trabalho em andamento. Conclua ou devolva o trabalho antes de mudar a situação.");
+        Object reservedFor = existing.get("reservedFor");
+        boolean capabilityChange = !"DISPONIVEL".equals(p.getString("status"))
+                || !Objects.equals(p.get("technology"), existing.get("technology"))
+                || !Objects.equals(p.get("materials"), existing.get("materials"))
+                || !Objects.equals(p.get("buildVolume"), existing.get("buildVolume"));
+        if (reservedFor != null && capabilityChange) {
+            throw ApiException.rule("Esta impressora está reservada para um trabalho em andamento: situação, tecnologia, materiais e volume ficam fixos até o trabalho ser concluído ou devolvido.");
         }
         p.remove("_id");
         p.remove("reservedFor");
         List<Bson> sets = new ArrayList<>();
         p.forEach((k, v) -> sets.add(Updates.set(k, v)));
         sets.add(Updates.set("updatedAt", new Date()));
-        db.printers.updateOne(eq("_id", printerId), Updates.combine(sets));
+        // Condicionado à reserva lida: uma atribuição concorrente não pode ser seguida de mudança de capacidade.
+        long matched = db.printers.updateOne(and(eq("_id", printerId), eq("reservedFor", reservedFor)), Updates.combine(sets))
+                .getMatchedCount();
+        if (matched == 0) throw ApiException.conflict("A impressora acabou de ser reservada para um trabalho. Recarregue e tente novamente.");
         refreshPrecheck(existing.getObjectId("organizationId"));
         audit.record(user, "PRINTER_UPDATED", "printer", printerId, null);
         return db.printers.find(eq("_id", printerId)).first();
@@ -213,7 +224,7 @@ public final class PartnerService {
         } catch (MongoWriteException e) {
             throw ApiException.conflict("Este e-mail já está cadastrado na plataforma.");
         }
-        String link = auth.issueToken(id, "INVITE", AuthService.INVITE_TOKEN_TTL);
+        String link = auth.issueToken(id, "INVITE", AuthService.INVITE_TOKEN_TTL, user);
         audit.record(user, "TEAM_MEMBER_INVITED", "user", id, new Document("email", email));
         return new Document("user", new Document("_id", id).append("name", name).append("email", email))
                 .append("inviteLink", link).append("expiresInHours", AuthService.INVITE_TOKEN_TTL.toHours());
@@ -235,6 +246,9 @@ public final class PartnerService {
     public Document addDocument(CurrentUser user, FileStore.Incoming upload, String description) {
         Document org = requireOwnOrg(user);
         ObjectId orgId = org.getObjectId("_id");
+        if (org.getList("documents", Document.class, List.of()).size() >= MAX_DOCUMENTS) {
+            throw ApiException.rule("Limite de " + MAX_DOCUMENTS + " documentos por organização atingido. Fale com a AACD.");
+        }
         Document ref = files.store(upload, List.of("pdf", "png", "jpg", "jpeg", "txt"),
                 new Document("ownerType", "ORG").append("ownerId", orgId).append("uploadedBy", user.id()));
         ref.append("description", description).append("uploadedAt", new Date()).append("uploadedByName", user.name());

@@ -1,0 +1,85 @@
+# Hub de Manufatura Aditiva para Saúde — AACD × Instituto Mauá
+
+Plataforma web que conecta as demandas de próteses e componentes impressos em 3D da AACD à capacidade produtiva de universidades, FabLabs, empresas e voluntários (com foco inicial na rede do Grande ABC): credenciamento de parceiros, inventário de impressoras e materiais, protocolos técnicos versionados, recomendação de parceiros por regras explicadas, distribuição, produção, inspeção, entrega e rastreabilidade de todo o ciclo.
+
+A plataforma **registra decisões de profissionais** da AACD. Ela não define critérios clínicos, não certifica automaticamente uma peça e não substitui a aprovação da AACD.
+
+- Especificação, perfis, fluxos e modelo de dados: [docs/SPEC.md](docs/SPEC.md)
+- Arquitetura e decisões (ADRs): [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+- API REST: [docs/API.md](docs/API.md)
+- Operação, implantação, backup/restauração e retenção de dados: [docs/OPERATIONS.md](docs/OPERATIONS.md)
+- Rastreabilidade requisito → implementação → verificação: [docs/TRACEABILITY.md](docs/TRACEABILITY.md)
+
+## Tecnologias
+
+Java 21 · Javalin 6 · driver oficial do MongoDB 5 · MongoDB 7/8 (arquivos em GridFS) · HTML5, CSS e JavaScript puro (módulos ES, sem framework e sem etapa de build) · JUnit 5. Python não é usado (não houve necessidade).
+
+## Executar localmente
+
+Pré-requisitos: **JDK 21**, **Maven 3.9** e **MongoDB 7 ou 8** rodando em `127.0.0.1:27017`.
+
+```bash
+cp .env.example .env
+```
+
+```bash
+mvn -B package
+```
+
+```bash
+java -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 -jar target/hub-aacd.jar
+```
+
+Acesse <http://localhost:8080>. Com `SEED_DEMO=true` (padrão do `.env.example`) e o banco vazio, são criados **dados fictícios de demonstração**, identificados por `[DEMO]`. A senha de todos os usuários de demonstração é o valor de `DEMO_PASSWORD` no seu `.env`.
+
+| Usuário (`@demo.hub.local`) | Perfil |
+|---|---|
+| `admin` | Administrador |
+| `equipe` | Equipe AACD |
+| `tecnico` | Responsável técnico/clínico |
+| `coordenacao` | Equipe AACD + responsável técnico (perfis acumulados) |
+| `parceiro.maua`, `parceiro.santoandre` | Parceiros credenciados |
+| `voluntario.sbc` | Parceiro com pendências |
+| `empresa.diadema` | Parceiro em análise |
+| `fablab.saocaetano` | Parceiro suspenso |
+
+### Ambiente desta máquina (Windows, sem instalação global)
+
+Neste repositório as ferramentas foram baixadas para `.tools/` (ignorado pelo git): JDK 21 Temurin, Maven 3.9.9, MongoDB 8.0.4 e Database Tools. Para usá-las num terminal PowerShell:
+
+```powershell
+. .\.tools\env.ps1
+```
+
+```powershell
+mongod --dbpath .data\mongo --bind_ip 127.0.0.1 --port 27017
+```
+
+O MongoDB 8.3 instalado no sistema não inicia neste Windows 10 (erro `0xC0000139`); por isso foi usado o 8.0 portátil.
+
+## Testes
+
+```bash
+mvn -B test
+```
+
+Os testes de integração sobem a aplicação real numa porta livre e criam um banco MongoDB exclusivo por classe (`hub_test_*`, apagado ao final); exigem MongoDB em `MONGO_URI` (padrão `mongodb://127.0.0.1:27017`). A suíte cobre regras de negócio (máquina de estados, correspondência, pré-verificação, credenciamento, inspeção, protocolos), permissões, validação, segurança (CSRF, injeção NoSQL, bloqueio de conta, cabeçalhos) e fluxos ponta a ponta, incluindo acesso indevido e concorrência na reserva de impressoras.
+
+## Estrutura
+
+```
+src/main/java/hub/         backend por módulo
+  auth/                    sessão, senha (PBKDF2), perfis e matriz de permissões
+  orgs/                    parceiros, pré-verificação, credenciamento, inventário
+  protocols/               protocolos técnicos versionados
+  demands/                 demandas, máquina de estados, arquivos, inspeção, histórico
+  matching/                recomendação determinística de parceiros
+  reports/ admin/ audit/ files/ common/ web/ seed/
+src/main/resources/public/ frontend (páginas públicas + app.html com rotas por hash)
+src/test/java/hub/         testes unitários e de integração
+docs/                      especificação, arquitetura, API, operação, rastreabilidade
+```
+
+## Situação
+
+Ver o relatório de entrega em [docs/DELIVERY.md](docs/DELIVERY.md): o que foi implementado, verificado, limitações e pendências. Nada foi publicado em produção.

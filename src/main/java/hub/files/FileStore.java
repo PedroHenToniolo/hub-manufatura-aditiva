@@ -61,6 +61,9 @@ public final class FileStore {
 
     public InputStream open(ObjectId id) { return db.files.openDownloadStream(id); }
 
+    /** Remove arquivo recém-gravado cujo registro não chegou a ser salvo (evita órfãos no GridFS). */
+    public void discard(ObjectId id) { db.files.delete(id); }
+
     static String sanitize(String filename) {
         String base = filename == null ? "arquivo" : filename.replace('\\', '/');
         base = base.substring(base.lastIndexOf('/') + 1).replaceAll("[^\\p{L}\\p{N}._\\- ()]", "_").strip();

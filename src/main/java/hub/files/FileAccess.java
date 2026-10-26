@@ -17,7 +17,7 @@ import static com.mongodb.client.model.Filters.*;
 /** Autoriza downloads conforme o dono do arquivo e o vínculo do usuário com ele. */
 public final class FileAccess {
     private static final List<String> PARTNER_CAN_DOWNLOAD =
-            List.of("AGUARDANDO_ACEITE", "ATRIBUIDA", "EM_PRODUCAO", "AGUARDANDO_INSPECAO", "RETRABALHO");
+            hub.demands.DemandStatus.WITH_PARTNER;
 
     private final Db db;
     private final FileStore store;

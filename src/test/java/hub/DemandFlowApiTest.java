@@ -176,7 +176,7 @@ class DemandFlowApiTest extends ApiTestBase {
         assertTrue(actions.containsAll(List.of("OPEN", "ASSIGN", "REFUSE", "ACCEPT", "START", "FINISH_PRODUCTION", "REWORK",
                 "RESTART", "APPROVE", "REGISTER_DELIVERY", "COMPLETE")), actions.toString());
         assertEquals(2, d.path("assignments").size());
-        assertEquals("RECUSADA", d.path("assignments").get(0).path("endReason").asText());
+        assertEquals("REFUSE", d.path("assignments").get(0).path("endReason").asText());
         assertEquals(64, d.path("assignments").get(1).path("files").get(0).path("sha256").asText().length());
         assertEquals(2, d.path("inspections").size());
         assertEquals("[DEMO] Carla Responsável Técnica", d.path("inspections").get(1).path("inspectorName").asText());

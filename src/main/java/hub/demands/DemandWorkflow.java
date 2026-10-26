@@ -58,6 +58,19 @@ public final class DemandWorkflow {
 
         Change change = new Change();
         change.organizationAfter = assignedOrg;
+        try {
+            return apply(user, d, action, current, next, justification, b, change);
+        } catch (RuntimeException e) {
+            // Qualquer falha depois de reservar (conflito, erro de banco) desfaz a reserva — ADR-005.
+            if (change.reservedPrinter != null) release(change.reservedPrinter, id);
+            throw e;
+        }
+    }
+
+    private Document apply(CurrentUser user, Document d, DemandAction action, DemandStatus current, DemandStatus next,
+                           String justification, Body b, Change change) {
+        ObjectId id = d.getObjectId("_id");
+        ObjectId assignedOrg = d.getObjectId("assignedOrgId");
         switch (action) {
             case OPEN -> open(d, change);
             case ASSIGN -> assign(d, b, user, change);
@@ -89,7 +102,6 @@ public final class DemandWorkflow {
         long changed = db.demands.updateOne(and(eq("_id", id), eq("status", current.name()), eq("version", d.getInteger("version"))),
                 Updates.combine(updates)).getModifiedCount();
         if (changed == 0) {
-            if (change.reservedPrinter != null) release(change.reservedPrinter, id);
             throw ApiException.conflict("A demanda foi alterada por outra pessoa. Recarregue a página e tente novamente.");
         }
         if (action.releasesPrinter && d.getObjectId("assignedPrinterId") != null) release(d.getObjectId("assignedPrinterId"), id);
@@ -105,20 +117,10 @@ public final class DemandWorkflow {
         if (!blockers.isEmpty()) throw blocked(blockers);
         Document snapshot = DemandService.snapshotProtocol(d.get("protocol", Document.class), version);
         change.updates.add(Updates.set("protocol", snapshot));
-        change.updates.add(Updates.set("requirements", effectiveRequirements(d.get("requirements", Document.class),
+        change.updates.add(Updates.set("requirements", DemandRules.effectiveRequirements(d.get("requirements", Document.class),
                 version.get("requirements", Document.class))));
         change.updates.add(Updates.set("openedAt", new Date()));
         change.data.append("protocol", snapshot.getString("code") + " v" + snapshot.getInteger("version"));
-    }
-
-    /** Requisitos da demanda prevalecem; o que estiver vazio herda do protocolo. */
-    static Document effectiveRequirements(Document demand, Document protocol) {
-        Document d = demand == null ? new Document() : demand;
-        Document p = protocol == null ? new Document() : protocol;
-        List<String> materials = d.getList("materials", String.class, List.of());
-        return new Document("technology", d.getString("technology") != null ? d.getString("technology") : p.getString("technology"))
-                .append("materials", !materials.isEmpty() ? materials : p.getList("materials", String.class, List.of()))
-                .append("minVolume", d.get("minVolume") != null ? d.get("minVolume") : p.get("minVolume"));
     }
 
     private void assign(Document d, Body b, CurrentUser user, Change change) {
@@ -169,7 +171,7 @@ public final class DemandWorkflow {
         change.data.append("organization", orgName).append("printer", reserved.getString("name"))
                 .append("score", recommendation.get("score")).append("position", recommendation.get("position"))
                 .append("files", frozenFiles.stream().map(f -> f.getString("name") + " v" + f.getInteger("version")
-                        + " (sha256 " + f.getString("sha256").substring(0, 12) + "…)").toList())
+                        + " (sha256 " + f.getString("sha256") + ")").toList())
                 .append("protocol", protocol.getString("code") + " v" + protocol.getInteger("version"));
     }
 
@@ -179,7 +181,7 @@ public final class DemandWorkflow {
                 .append("by", user.id()).append("byName", user.name()).append("at", new Date()).append("justification", justification)));
         if (!accepted) {
             change.updates.add(Updates.set("assignments." + last + ".endedAt", new Date()));
-            change.updates.add(Updates.set("assignments." + last + ".endReason", "RECUSADA"));
+            change.updates.add(Updates.set("assignments." + last + ".endReason", DemandAction.REFUSE.name()));
             change.clearsAssignment = true;
         }
     }
@@ -282,7 +284,7 @@ public final class DemandWorkflow {
         int released = 0;
         for (Document p : db.printers.find(ne("reservedFor", null))) {
             Document d = db.demands.find(and(eq("_id", p.getObjectId("reservedFor")), eq("assignedPrinterId", p.getObjectId("_id")),
-                    in("status", List.of("AGUARDANDO_ACEITE", "ATRIBUIDA", "EM_PRODUCAO", "AGUARDANDO_INSPECAO", "RETRABALHO")))).first();
+                    in("status", DemandStatus.WITH_PARTNER))).first();
             if (d == null) {
                 release(p.getObjectId("_id"), p.getObjectId("reservedFor"));
                 released++;

@@ -149,6 +149,7 @@ public final class ProtocolService {
         long changed = db.protocols.updateOne(
                 and(eq("_id", id), elemMatch("versions", and(eq("number", number), eq("status", "RASCUNHO")))),
                 Updates.push("versions.$.files", ref)).getModifiedCount();
+        if (changed == 0) files.discard(ref.getObjectId("fileId"));
         if (changed == 0) throw ApiException.rule("Somente versões em rascunho recebem arquivos.");
         audit.record(user, "PROTOCOL_FILE_ADDED", "protocol", id,
                 new Document("version", number).append("file", ref.getString("name")).append("sha256", ref.getString("sha256")));

@@ -34,6 +34,7 @@ public final class Settings {
             "São Paulo", new double[]{-23.5505, -46.6333});
 
     private final Db db;
+    private volatile Document cache;
 
     public Settings(Db db) { this.db = db; }
 
@@ -53,12 +54,17 @@ public final class Settings {
                 .append("uploads", new Document("allowedExtensions", List.of("stl", "3mf", "obj", "gcode", "pdf", "png", "jpg", "jpeg", "txt")));
     }
 
+    /** Lido uma vez e mantido em memória; {@link #update} renova (instância única, ver OPERATIONS). */
     public Document get() {
+        Document current = cache;
+        if (current != null) return current;
         Document stored = db.settings.find(eq("_id", "global")).first();
-        if (stored != null) return stored;
-        Document d = defaults();
-        db.settings.replaceOne(eq("_id", "global"), d, new ReplaceOptions().upsert(true));
-        return d;
+        if (stored == null) {
+            stored = defaults();
+            db.settings.replaceOne(eq("_id", "global"), stored, new ReplaceOptions().upsert(true));
+        }
+        cache = stored;
+        return stored;
     }
 
     public Document update(Body b) {
@@ -103,6 +109,7 @@ public final class Settings {
                 .append("uploads", new Document("allowedExtensions",
                         extensions.stream().map(e -> e.toLowerCase().replace(".", "")).toList()));
         db.settings.replaceOne(eq("_id", current.get("_id")), updated, new ReplaceOptions().upsert(true));
+        cache = updated;
         return updated;
     }
 

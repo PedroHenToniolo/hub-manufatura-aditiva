@@ -37,13 +37,18 @@ public final class HttpSetup {
 
     private HttpSetup() {}
 
-    public static void install(Javalin app, AuthService auth, String publicOrigin) {
+    /**
+     * @param trustedProxy IP do proxy reverso; só dele aceitamos X-Forwarded-For (null = sem proxy)
+     * @param hsts envia Strict-Transport-Security (quando servido por HTTPS)
+     */
+    public static void install(Javalin app, AuthService auth, String publicOrigin, String trustedProxy, boolean hsts) {
         app.before(ctx -> {
             String requestId = UUID.randomUUID().toString().substring(0, 8);
-            RequestContext.set(requestId, ctx.ip());
+            RequestContext.set(requestId, clientIp(ctx.req().getRemoteAddr(), ctx.header("X-Forwarded-For"), trustedProxy));
             ctx.attribute("startNanos", System.nanoTime());
             ctx.header("X-Request-Id", requestId);
             SECURITY_HEADERS.forEach(ctx::header);
+            if (hsts) ctx.header("Strict-Transport-Security", "max-age=31536000");
             if (!ctx.path().startsWith("/api/")) return;
             ctx.header("Cache-Control", "no-store");
             if (UNSAFE.contains(ctx.method())) checkCsrf(ctx, publicOrigin);
@@ -79,6 +84,16 @@ public final class HttpSetup {
                 error(ctx, 404, "NOT_FOUND", "Recurso não encontrado.", Map.of());
             }
         });
+    }
+
+    /** IP do cliente: o último salto de X-Forwarded-For quando a conexão vem do proxy confiável. */
+    static String clientIp(String remoteAddr, String forwardedFor, String trustedProxy) {
+        if (trustedProxy == null || !trustedProxy.equals(remoteAddr) || forwardedFor == null || forwardedFor.isBlank()) {
+            return remoteAddr;
+        }
+        String[] hops = forwardedFor.split(",");
+        String last = hops[hops.length - 1].strip();
+        return last.isEmpty() ? remoteAddr : last;
     }
 
     public static void setSessionCookie(Context ctx, String token, boolean secure, int hours) {
