@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Definir nova senha — Hub de Manufatura Aditiva para Saúde</title>
+  <link rel="icon" href="/img/marca.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/base.css">
+  <script type="module" src="/js/public/auth-pages.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/"><img class="brand-mark" src="/img/marca.svg" alt=""> Hub de Manufatura Aditiva para Saúde</a>
+      <nav class="topnav" aria-label="Navegação pública">
+        <a href="/">Início</a>
+        <a href="/entrar.html">Entrar</a>
+      </nav>
+    </div>
+  </header>
+  <main id="conteudo" class="page narrow">
+    <h1>Definir nova senha</h1>
+    <form id="reset-form" class="card" novalidate>
+      <div class="field">
+        <label for="password">Nova senha</label>
+        <span class="hint" id="password-hint">Mínimo de 10 caracteres, com letras e números ou símbolos.</span>
+        <input id="password" name="password" type="password" autocomplete="new-password" minlength="10" maxlength="128" required aria-describedby="password-hint">
+      </div>
+      <div class="field">
+        <label for="confirm">Confirme a nova senha</label>
+        <input id="confirm" name="confirm" type="password" autocomplete="new-password" required>
+      </div>
+      <button class="btn" type="submit">Salvar nova senha</button>
+    </form>
+  </main>
+</body>
+</html>

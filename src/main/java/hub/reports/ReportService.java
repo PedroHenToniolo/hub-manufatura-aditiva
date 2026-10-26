@@ -8,6 +8,7 @@ import hub.auth.Role;
 import hub.common.ApiException;
 import hub.common.Db;
 import hub.demands.DemandStatus;
+import hub.demands.DemandViews;
 import hub.demands.Priority;
 import hub.matching.MatchingService;
 import org.bson.Document;
@@ -27,7 +28,7 @@ import static com.mongodb.client.model.Filters.*;
 import static com.mongodb.client.model.Sorts.ascending;
 import static com.mongodb.client.model.Sorts.descending;
 
-/** Painéis e relatórios operacionais (somente dados agregados, sem referência de paciente). */
+/** PainÃ©is e relatÃ³rios operacionais (somente dados agregados, sem referÃªncia de paciente). */
 public final class ReportService {
     private static final List<String> CLOSED = List.of("CONCLUIDA", "CANCELADA", "ENTREGA_REGISTRADA");
     private final Db db;
@@ -54,9 +55,9 @@ public final class ReportService {
         return new Document("byStatus", byStatus).append("byPriority", byPriority)
                 .append("overdue", db.demands.countDocuments(and(open, lt("dueDate", today))))
                 .append("dueSoon", db.demands.find(and(open, gte("dueDate", today), lte("dueDate", week)))
-                        .projection(projection).sort(ascending("dueDate")).limit(8).into(new ArrayList<>()))
+                        .projection(projection).sort(ascending("dueDate")).limit(8).map(DemandViews::labels).into(new ArrayList<>()))
                 .append("urgent", db.demands.find(and(open, eq("priority", "URGENTE")))
-                        .projection(projection).sort(ascending("dueDate")).limit(8).into(new ArrayList<>()))
+                        .projection(projection).sort(ascending("dueDate")).limit(8).map(DemandViews::labels).into(new ArrayList<>()))
                 .append("capacity", new Document("approvedPartners", db.organizations.countDocuments(
                                 and(eq("kind", "PARTNER"), eq("accreditation.status", "APROVADO"))))
                         .append("acceptingPartners", db.organizations.countDocuments(and(eq("kind", "PARTNER"),
@@ -103,7 +104,7 @@ public final class ReportService {
         Permission.REPORTS_VIEW.require(user);
         LocalDate start = from == null ? LocalDate.now(MatchingService.ZONE).minusMonths(6).withDayOfMonth(1) : from;
         LocalDate end = to == null ? LocalDate.now(MatchingService.ZONE) : to;
-        if (end.isBefore(start)) throw ApiException.badRequest("A data final deve ser posterior à inicial.");
+        if (end.isBefore(start)) throw ApiException.badRequest("A data final deve ser posterior Ã  inicial.");
         Date startAt = Date.from(start.atStartOfDay().toInstant(ZoneOffset.UTC));
         Date endAt = Date.from(end.plusDays(1).atStartOfDay().toInstant(ZoneOffset.UTC));
 
@@ -150,7 +151,7 @@ public final class ReportService {
                 .append("currentByStatus", countBy(db.demands, null, "$status"));
     }
 
-    /** Números públicos da rede — sem nenhuma informação clínica. */
+    /** NÃºmeros pÃºblicos da rede â€” sem nenhuma informaÃ§Ã£o clÃ­nica. */
     public Document publicOverview() {
         Bson approved = and(eq("kind", "PARTNER"), eq("accreditation.status", "APROVADO"));
         List<String> cities = db.organizations.distinct("city", approved, String.class).into(new ArrayList<>());

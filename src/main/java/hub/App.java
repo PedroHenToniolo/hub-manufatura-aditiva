@@ -76,6 +76,7 @@ public final class App {
             cfg.showJavalinBanner = false;
             cfg.jsonMapper(new JavalinJackson(Json.MAPPER, false));
             cfg.http.maxRequestSize = 1_000_000;
+            cfg.http.generateEtags = true;
             cfg.jetty.multipartConfig.maxFileSize(maxMb, SizeUnit.MB);
             cfg.jetty.multipartConfig.maxTotalRequestSize(maxMb + 1, SizeUnit.MB);
             cfg.jetty.multipartConfig.maxInMemoryFileSize(1, SizeUnit.MB);
@@ -83,7 +84,9 @@ public final class App {
                 sf.hostedPath = "/";
                 sf.directory = "/public";
                 sf.location = Location.CLASSPATH;
-                sf.headers = HttpSetup.SECURITY_HEADERS;
+                // Revalida a cada carga: módulos JS de versões diferentes não podem se misturar após atualização.
+                sf.headers = new java.util.HashMap<>(HttpSetup.SECURITY_HEADERS);
+                sf.headers.put("Cache-Control", "no-cache");
             });
         });
         HttpSetup.install(app, s.auth(), s.config().publicOrigin());
