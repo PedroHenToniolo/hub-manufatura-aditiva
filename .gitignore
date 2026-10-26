@@ -6,3 +6,4 @@ data/
 *.log
 .idea/
 .vscode/
+.claude/settings.local.json
