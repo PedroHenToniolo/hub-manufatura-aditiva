@@ -97,9 +97,21 @@ class AuthApiTest extends ApiTestBase {
     }
 
     @Test
-    void changePasswordRequiresCurrentPassword() {
+    void changePasswordRequiresCurrentPasswordAndEndsOtherSessions() {
         Session s = login("coordenacao");
+        Session otherDevice = login("coordenacao");
         assertEquals(400, s.post("/api/auth/password/change", Map.of("currentPassword", "errada", "newPassword", "Nova-Senha-2026")).status());
         assertEquals(204, s.post("/api/auth/password/change", Map.of("currentPassword", PASSWORD, "newPassword", "Nova-Senha-2026")).status());
+        assertEquals(200, s.get("/api/auth/me").status(), "a sessão que trocou a senha continua");
+        assertEquals(401, otherDevice.get("/api/auth/me").status(), "as demais sessões são encerradas");
+    }
+
+    @Test
+    void failedAttemptsOnOneAccountDoNotRevealWhetherItExists() {
+        for (int i = 0; i < 5; i++) {
+            new Session().post("/api/auth/login", Map.of("email", "nao.existe@demo.hub.local", "password", "errada-123456"));
+        }
+        assertEquals(429, new Session().post("/api/auth/login", Map.of("email", "nao.existe@demo.hub.local", "password", "x")).status(),
+                "e-mail inexistente bloqueia igual a um existente");
     }
 }

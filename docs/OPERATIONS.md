@@ -15,6 +15,7 @@ Todas as opções estão em [.env.example](../.env.example). A aplicação lê v
 | `PBKDF2_ITERATIONS` | `600000` | Hashes antigos continuam válidos se o valor mudar |
 | `UPLOAD_MAX_MB` | conforme necessidade | Limite por arquivo |
 | `AUTH_RATE_LIMIT` | `10` | Tentativas de login/recuperação por IP a cada 5 min |
+| `TRUSTED_PROXY` | IP do proxy HTTPS | Só conexões vindas dele têm o `X-Forwarded-For` aceito (último salto) |
 
 ## Implantação
 
@@ -36,9 +37,11 @@ Lista de verificação antes de publicar (pedir autorização antes de publicar 
 - [ ] Revisão jurídica/LGPD e definição institucional de retenção (ver abaixo).
 - [ ] Servidor de e-mail: **não implementado** — até lá, links de senha e convites são gerados pelo administrador.
 
-O proxy deve repassar o IP real (`X-Forwarded-For`) apenas se configurado de forma confiável; hoje o limitador de tentativas usa o IP da conexão recebida pela aplicação.
+Atrás do proxy, defina `TRUSTED_PROXY` com o IP dele e configure o proxy para acrescentar o IP do cliente ao `X-Forwarded-For`; sem isso, todos os usuários compartilhariam o limite de tentativas do IP do proxy e a auditoria registraria só esse IP. Com `COOKIE_SECURE=true` a aplicação envia `Strict-Transport-Security`.
 
-O limitador de tentativas e a verificação de origem funcionam para **uma instância**. Para várias instâncias, mova o limitador para um armazenamento compartilhado.
+Falhas de login são contadas por (e-mail, IP): 5 falhas em 15 minutos bloqueiam só aquela combinação, sem impedir o dono da conta de entrar de outro lugar e sem revelar se o e-mail existe.
+
+O limitador de tentativas, o contador de falhas e o cache de configurações ficam em memória e valem para **uma instância**. Para várias instâncias, mova-os para um armazenamento compartilhado.
 
 ## Observabilidade
 

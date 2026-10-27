@@ -14,6 +14,7 @@ import hub.demands.DemandAction;
 import hub.demands.DemandService;
 import hub.demands.DemandStatus;
 import hub.demands.Priority;
+import hub.files.FileStore;
 import hub.orgs.Accreditation;
 import io.javalin.Javalin;
 import io.javalin.http.Context;
@@ -122,7 +123,7 @@ public final class ApiRoutes {
         // ---- Demandas (AACD; parceiro acessa as suas pelo mesmo detalhe) --------------------
         app.get("/api/demands", ctx -> json(ctx, s.demands().list(user(ctx), new DemandService.ListFilter(
                 query(ctx, "q"), queryEnum(ctx, "status", DemandStatus.class), queryEnum(ctx, "priority", Priority.class),
-                "true".equals(query(ctx, "overdue")), query(ctx, "view"), page(ctx)))));
+                "true".equals(query(ctx, "overdue")), "true".equals(query(ctx, "pendingFiles")), query(ctx, "view"), page(ctx)))));
         app.post("/api/demands", ctx -> created(ctx, s.demands().create(user(ctx), body(ctx))));
         app.get("/api/demands/options", ctx -> {
             Permission.DEMAND_VIEW.require(user(ctx));
@@ -189,7 +190,7 @@ public final class ApiRoutes {
         // ---- Arquivos -----------------------------------------------------------------------
         app.get("/api/files/{id}", ctx -> {
             GridFSFile file = s.fileAccess().authorize(user(ctx), id(ctx, "id", "Arquivo"));
-            ctx.header("Content-Disposition", "attachment; filename=\"" + file.getFilename().replace("\"", "") + "\"");
+            ctx.header("Content-Disposition", FileStore.contentDisposition(file.getFilename()));
             ctx.contentType("application/octet-stream");
             ctx.result(s.files().open(file.getObjectId()));
         });

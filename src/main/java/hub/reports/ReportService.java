@@ -7,6 +7,7 @@ import hub.auth.Permission;
 import hub.auth.Role;
 import hub.common.ApiException;
 import hub.common.Db;
+import hub.common.Time;
 import hub.demands.DemandStatus;
 import hub.demands.DemandViews;
 import hub.demands.Priority;
@@ -16,7 +17,6 @@ import org.bson.conversions.Bson;
 import org.bson.types.ObjectId;
 
 import java.time.LocalDate;
-import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Date;
@@ -105,8 +105,8 @@ public final class ReportService {
         LocalDate start = from == null ? LocalDate.now(MatchingService.ZONE).minusMonths(6).withDayOfMonth(1) : from;
         LocalDate end = to == null ? LocalDate.now(MatchingService.ZONE) : to;
         if (end.isBefore(start)) throw ApiException.badRequest("A data final deve ser posterior à inicial.");
-        Date startAt = Date.from(start.atStartOfDay().toInstant(ZoneOffset.UTC));
-        Date endAt = Date.from(end.plusDays(1).atStartOfDay().toInstant(ZoneOffset.UTC));
+        Date startAt = Time.startOfDay(start);
+        Date endAt = Time.endOfDayExclusive(end);
 
         List<Document> created = monthly("createdAt", startAt, endAt);
         List<Document> completed = monthly("completedAt", startAt, endAt);

@@ -18,7 +18,7 @@ import static com.mongodb.client.model.Filters.*;
 
 /** Monta os candidatos a partir do banco e aplica o {@link Matcher}. */
 public final class MatchingService {
-    public static final ZoneId ZONE = ZoneId.of("America/Sao_Paulo");
+    public static final ZoneId ZONE = hub.common.Time.ZONE;
     public static final String NOTE = "Recomendação por regras determinísticas e configuráveis — não é inteligência artificial. "
             + "A atribuição é decisão da equipe AACD e só vale após o aceite do parceiro.";
 

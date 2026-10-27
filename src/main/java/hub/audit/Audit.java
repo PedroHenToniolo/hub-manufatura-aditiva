@@ -5,12 +5,12 @@ import hub.common.Db;
 import hub.common.Json;
 import hub.common.Page;
 import hub.common.RequestContext;
+import hub.common.Time;
 import org.bson.Document;
 import org.bson.conversions.Bson;
 import org.bson.types.ObjectId;
 
 import java.time.LocalDate;
-import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
@@ -51,8 +51,8 @@ public final class Audit {
         if (action != null) f.add(eq("action", action));
         if (entityType != null) f.add(eq("entityType", entityType));
         if (actorEmail != null) f.add(eq("actorEmail", actorEmail.toLowerCase()));
-        if (from != null) f.add(gte("at", Date.from(from.atStartOfDay().toInstant(ZoneOffset.UTC))));
-        if (to != null) f.add(lt("at", Date.from(to.plusDays(1).atStartOfDay().toInstant(ZoneOffset.UTC))));
+        if (from != null) f.add(gte("at", Time.startOfDay(from)));
+        if (to != null) f.add(lt("at", Time.endOfDayExclusive(to)));
         Bson filter = f.isEmpty() ? new Document() : and(f);
         return page.query(db.audit, filter, descending("at"), null, Json::api);
     }

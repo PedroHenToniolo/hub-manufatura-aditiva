@@ -25,7 +25,9 @@ Legenda de verificação: **U** teste unitário, **I** teste de integração HTT
 | Rastreabilidade de responsáveis, arquivos e decisões | `history[]` somente-acréscimo (autor, perfis, de/para, justificativa, arquivos com SHA-256), `assignments[]`, `inspections[]`, auditoria | I verifica ações, recusa, hash de 64 caracteres e inspetor; N linha do tempo |
 | Vincular trabalho à versão exata de arquivos e parâmetros | snapshot do protocolo na abertura (ADR-007) e lista de arquivos com hash na atribuição | I `laterProtocolChangesDoNotAlterExistingDemands` |
 | Protocolos versionados; homologada é imutável; pendentes sem valores inventados | `ProtocolService`, `ProtocolRules` | U `ProtocolRulesTest`; I homologação bloqueada com parâmetro pendente e edição de versão homologada recusada |
-| Relatórios operacionais | `ReportService.operational` | I `dashboardAndReportsAggregateOperationalData`; N |
+| Relatórios operacionais | `ReportService.operational`, períodos no fuso de São Paulo (`Time`) | I `dashboardAndReportsAggregateOperationalData`; U `TimeTest`; N |
+| Demanda aberta mantém prazo e versão de protocolo (mesmo retirada) | `DemandService.draftFields/protocolSelection` | I `openDemandKeepsItsDueDateAndItsProtocolEvenAfterRetirement` |
+| Protocolo como piso dos requisitos | `DemandRules.effectiveRequirements` usado na abertura e na correspondência | U `protocolRequirementsAreAFloorTheDemandCannotRemove`, `demandMayAddRequirementsWhereTheProtocolIsSilent` |
 | Painel AACD (situação, urgência, prazos, capacidade, pendências) | `ReportService.aacdDashboard` | I; N |
 
 ## Perfis e segurança
@@ -40,8 +42,10 @@ Legenda de verificação: **U** teste unitário, **I** teste de integração HTT
 | Recuperação com token expirável | `reset_tokens` (SHA-256, TTL, uso único), link com token no fragmento | I `adminIssuedResetLinkWorksOnceAndEnforcesPolicy`, `forgotPasswordNeverRevealsWhetherTheEmailExists` |
 | Proteção contra injeção NoSQL | `Body` só aceita tipos esperados; regex com `Pattern.quote`; ids validados | U `BodyTest.operatorObjectInPlaceOfStringIsRejected`; I `operatorInjectionInLoginIsRejectedAsValidationError`, `invalidIdentifiersAreNotFoundNotServerErrors` |
 | Vulnerabilidades web (CSRF, XSS, clickjacking) | cabeçalho anti-CSRF + `Origin`, cookie SameSite=Strict, CSP sem inline, DOM sem `innerHTML` | I `stateChangingRequestWithoutCsrfHeaderIsRefused`, `securityHeadersArePresentOnApiAndStaticFiles` |
-| Força bruta | bloqueio de conta (5 falhas/15 min) e limite por IP | I `accountLocksAfterRepeatedFailures`; U `RateLimiterTest` |
-| Limites de upload/download | extensão permitida, `UPLOAD_MAX_MB`, SHA-256, download como anexo `octet-stream`, autorização por dono | I `uploadRejectsDisallowedExtensionAndOversizedFile` |
+| Força bruta | bloqueio por (e-mail, IP) após 5 falhas em 15 min, sem revelar se o e-mail existe; limite por IP; IP real só via `TRUSTED_PROXY` | I `accountLocksAfterRepeatedFailures`, `failedAttemptsOnOneAccountDoNotRevealWhetherItExists`; U `RateLimiterTest`, `HttpSetupTest` |
+| Sessões após troca de senha | demais sessões e links pendentes revogados | I `changePasswordRequiresCurrentPasswordAndEndsOtherSessions` |
+| Limites de upload/download | extensão permitida, `UPLOAD_MAX_MB`, cotas por demanda/ciclo/organização, SHA-256, descarte de arquivo se o registro falhar, download como anexo `octet-stream` com nome UTF-8, autorização por dono | I `uploadRejectsDisallowedExtensionAndOversizedFile`; U `FileStoreTest`; N download com nome acentuado |
+| Capacidade reservada não muda | tecnologia, materiais, volume e situação congelados enquanto a impressora está reservada | I `reservedPrinterCapabilitiesAreFrozen` |
 | Segredos fora do código e dos logs | `.env` (não versionado), `.env.example` sem segredos; logs sem corpo/token | D OPERATIONS |
 | Auditoria | `Audit` em login, usuários, credenciamento, protocolos, transições, uploads, downloads | I `auditTrailRecordsDeniedAndSensitiveActions`; N tela Auditoria |
 | Índices, paginação, consultas | `Db.ensureIndexes`, `Page` (máx. 100), projeções nas listas | I `listSupportsSearchFiltersAndPagination` |
@@ -73,6 +77,6 @@ Legenda de verificação: **U** teste unitário, **I** teste de integração HTT
 | Atribuição, aceite e acompanhamento | ciclo completo em teste e no navegador |
 | Inspeção aprova ou envia para retrabalho | teste e navegador (aprovação e retrabalho) |
 | Histórico rastreia responsáveis, arquivos e decisões | teste do ciclo completo; linha do tempo no navegador |
-| Testes cobrem sucesso, falha e acesso indevido | 114 testes (`mvn test`) |
+| Testes cobrem sucesso, falha e acesso indevido | 128 testes (`mvn test`) |
 | Telas principais em desktop e celular | navegador interno, 1024 px e 375 px |
 | Sem botões centrais sem ação nem integrações simuladas como reais | e-mail declarado como não configurado; Docker e CI marcados como não executados localmente |

@@ -26,17 +26,18 @@ const LABELS = {
   REPROVADA: 'Reprovada', APROVADA: 'Aprovada', ENTREGA_REGISTRADA: 'Entrega registrada', CONCLUIDA: 'Concluída', CANCELADA: 'Cancelada',
 };
 
-export async function dashboard(view) {
+export async function dashboard(view, ctx) {
   const body = h('div');
+  const canCreate = ctx.me.permissions.includes('DEMAND_EDIT');
   mount(view, h('div', { class: 'page-header' }, h('h1', { text: 'Painel da AACD' }),
-    h('a', { class: 'btn', href: '#/demandas/nova', text: '+ Nova demanda' })), body);
+    canCreate ? h('a', { class: 'btn', href: '#/demandas/nova', text: '+ Nova demanda' }) : null), body);
   await load(body, () => get('/api/dashboard'), (d) => [
     h('h2', { text: 'Pendências' }),
     h('div', { class: 'stats' },
       stat(d.pending.openUnassigned, 'Abertas sem atribuição', '#/demandas?status=ABERTA'),
       stat(d.pending.awaitingAcceptance, 'Aguardando aceite do parceiro', '#/demandas?status=AGUARDANDO_ACEITE'),
       stat(d.pending.awaitingInspection, 'Aguardando inspeção', '#/qualidade'),
-      stat(d.pending.filesToHomologate, 'Demandas com arquivos a homologar', '#/demandas?status=RASCUNHO'),
+      stat(d.pending.filesToHomologate, 'Demandas com arquivos a homologar', '#/demandas?pendingFiles=true'),
       stat(d.pending.accreditationsToReview, 'Credenciamentos em análise', '#/parceiros?status=EM_ANALISE'),
       stat(d.pending.readyToComplete, 'Entregues, prontas para concluir', '#/demandas?status=ENTREGA_REGISTRADA'),
       stat(d.overdue, 'Demandas atrasadas', '#/demandas?overdue=true')),

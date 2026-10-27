@@ -87,7 +87,7 @@ O responsável AACD de uma demanda é, por padrão, quem a criou (pode ser outro
 3. Equipe AACD/responsável técnico registra **pendências** (status `PENDENCIAS`); o parceiro corrige e reenvia (`EM_ANALISE`).
 4. Responsável técnico decide: `APROVADO`, `REJEITADO`, `SUSPENSO` (e reativação). Toda decisão exige justificativa e guarda autor e data.
 
-Estados: `EM_ANALISE → PENDENCIAS → EM_ANALISE`; `EM_ANALISE → APROVADO | REJEITADO`; `APROVADO → SUSPENSO → APROVADO`. Aprovação é recusada se a pré-verificação mais recente tiver falhas.
+Estados: `EM_ANALISE → PENDENCIAS → EM_ANALISE`; `EM_ANALISE | PENDENCIAS → REJEITADO`; `EM_ANALISE → APROVADO`; `APROVADO → SUSPENSO → APROVADO`. Rejeitar a partir de `PENDENCIAS` é permitido para encerrar cadastros cujas pendências nunca são resolvidas. Aprovação é recusada se a pré-verificação, recalculada no momento da decisão, tiver falhas.
 
 ### 3.2 Protocolos e arquivos homologados
 
@@ -154,10 +154,10 @@ Regras transversais:
 | `sessions` | _id = SHA-256 do token, userId, expiresAt | TTL em `expiresAt`; `userId` |
 | `reset_tokens` | _id = SHA-256 do token, userId, purpose, expiresAt, usedAt | TTL em `expiresAt` |
 | `organizations` | kind (AACD/PARTNER), partnerType, name, city, state, location{lat,lng}, contact{name,email,phone}, availability{accepting, weeklyHours, leadTimeDays, notes}, accreditation{status, precheck{ok, items[], at}, decisions[]}, demo | `kind+accreditation.status`; `name` |
-| `printers` | organizationId, name, model, technology, buildVolume{x,y,z}, materials[], status, reservedFor, demo | `organizationId`; `status+technology` |
+| `printers` | organizationId, name, model, technology, buildVolume{x,y,z}, materials[], status, reservedFor, demo | `organizationId`; `status+technology`; `reservedFor` |
 | `protocols` | code, title, versions[{number, status, requirements, parameters[], files[], createdBy, homologatedBy/At}] | `code` único |
-| `demands` | code, patientRef, title, technicalDescription, quantity, priority, dueDate, requirements, protocol{id, code, version, snapshot}, files[], status, version, assignments[], productionCycle, productionReports[], inspections[], occurrences[], delivery, history[], demo | `code` único; `status+dueDate`; `priority`; `assignments.organizationId`; texto via regex com prefixo escapado |
-| `audit_log` | at, actorId, actorEmail, action, entityType, entityId, details, ip | `at`; `entityType+entityId`; `actorId`; TTL opcional configurável |
+| `demands` | code, patientRef, title, technicalDescription, quantity, priority, dueDate, requirements, protocol{id, code, version, snapshot}, files[], status, version, assignments[], productionCycle, productionReports[], inspections[], occurrences[], delivery, history[], demo | `code` único; `status+dueDate`; `priority`; `assignedOrgId+status`; `assignments.organizationId`; ordenação da lista `finalRank+priorityRank+dueDate+code`; datas de relatório (`createdAt`, `completedAt`, `inspections.at`, `assignments.endedAt`). A busca textual usa regex escapado (sem âncora, para achar "0003" em "DEM-2026-0003"); com volume grande, trocar por índice de texto |
+| `audit_log` | at, actorId, actorEmail, action, entityType, entityId, details, ip | `at`; `entityType+entityId`; `actorId`; `actorEmail+at`; TTL a definir (ver OPERATIONS) |
 | `settings` | documento único: tecnologias, materiais aceitos, requisitos de pré-verificação, pesos de correspondência, ponto de entrega, limites de upload, retenção | — |
 | `counters` | sequência para códigos legíveis (`DEM-2026-0001`) | — |
 | GridFS `files` | binário + metadata{kind, ownerType, ownerId, sha256, uploadedBy, contentType} | padrão GridFS + `metadata.ownerId` |

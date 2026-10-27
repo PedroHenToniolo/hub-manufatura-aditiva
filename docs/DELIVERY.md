@@ -1,0 +1,83 @@
+# Relatório de entrega
+
+Situação em 27/10/2026. Repositório git local, branch `main`. **Nada foi publicado**: não há servidor de produção, domínio, repositório remoto nem serviço contratado. A aplicação roda apenas nesta máquina, com dados fictícios.
+
+## 1. O que foi implementado
+
+| Área | Entregue |
+|---|---|
+| Área pública | Início com números agregados da rede, "Como participar", cadastro de parceiro com pré-verificação imediata, entrar, recuperar e redefinir senha |
+| Credenciamento | Pré-verificação automática (completude + requisitos configurados; requisito não configurado vira aviso, nunca valor inventado); pendência, aprovação, rejeição, suspensão e reativação com autor, data e justificativa; reenvio pelo parceiro; documentos de credenciamento |
+| Rede | Impressoras (tecnologia, volume, materiais, situação), disponibilidade e prazo típico, localização (coordenadas ou centro do município), inventário com filtros e resumo de capacidade |
+| Protocolos | Protocolos técnicos versionados; parâmetros sem valor ficam "pendente de definição" e impedem a homologação; versão homologada imutável; retirada de versões; arquivos por versão |
+| Demandas | Rascunho → aberta com protocolo e arquivos homologados; referência interna de paciente (bloqueia formato de CPF); arquivos versionados com SHA-256 e homologação por versão; edição com diferenças no histórico |
+| Correspondência | Filtros obrigatórios + ranking ponderado configurável (disponibilidade, prazo, proximidade, carga), explicação por critério, lista de excluídos com motivo, aviso quando não há candidatos; protocolo é o piso dos requisitos; declarado como "regras", não IA |
+| Distribuição e produção | Atribuição com reserva atômica de impressora, aceite/recusa/devolução pelo parceiro, início, relatório de fabricação com confirmação de uso dos parâmetros, evidências, ocorrências, retrabalho em novo ciclo |
+| Qualidade | Inspeção com checklist derivado do protocolo congelado; aprovação bloqueada sem evidência ou com item não conforme/pendente; retrabalho e reprovação com justificativa; conclusão bloqueada sem inspeção aprovada do ciclo atual e entrega registrada |
+| Rastreabilidade | Histórico somente-acréscimo (quem, perfis, de/para, justificativa, arquivos com hash, protocolo e versão); atribuições, relatórios de produção e inspeções guardam as versões exatas; auditoria de ações relevantes, inclusive downloads |
+| Painéis e relatórios | Painel AACD (pendências, capacidade, urgentes, prazos, por situação/prioridade), painel do parceiro, relatórios por período (volume, prazos, ciclo médio, recusas, resultados de inspeção por parceiro) |
+| Administração | Usuários e perfis (acúmulo de perfis AACD/admin; parceiro exclusivo), convites e links de senha exibidos uma vez, instituições, configurações operacionais, consulta de auditoria |
+| Segurança | Sessão por cookie HttpOnly/SameSite=Strict com token de 256 bits; PBKDF2 600 000 iterações; CSRF (cabeçalho + Origin); CSP sem inline; HSTS sob HTTPS; limite por IP (com proxy confiável) e por conta+IP sem enumeração; sessões e links revogados na troca/redefinição de senha; uploads com extensão, tamanho, cotas e hash; downloads autorizados por dono e auditados |
+
+Linguagens: Java (backend) e HTML/CSS/JavaScript puro (frontend). Python não foi usado por não haver necessidade concreta. Banco: MongoDB (dados + GridFS).
+
+## 2. O que foi verificado
+
+| Verificação | Resultado |
+|---|---|
+| `mvn test` | **128 testes, 0 falhas, 0 ignorados** (unitários e integração HTTP contra MongoDB 8.0.4 real) |
+| Fluxos no navegador (painel do app, 26–27/10) | Login com erro e sucesso; cadastro público com erro do servidor no campo; credenciamento até aprovação; criação de demanda (CPF recusado), duas versões de arquivo; recomendação explicada; atribuição; aceite; início; conclusão de fabricação (validação da confirmação); aprovação bloqueada sem evidência; upload de evidência; aprovação; retrabalho; entrega; conclusão; acesso negado por perfil; telas de administração e do parceiro sem erros de console; filtro "arquivos a homologar"; download com nome acentuado |
+| Celular (375 px) | Sem rolagem horizontal em 9 telas; tabelas viram cartões; menu recolhível com `aria-expanded` |
+| Teclado e foco | Primeiro Tab no link "Pular para o conteúdo" com contorno visível; foco volta ao título após navegar e após cada ação |
+| Persistência | Demanda criada pela interface presente após reiniciar o servidor |
+| Backup e restauração | `mongodump` → `mongorestore` em outro banco (155 documentos); aplicação iniciada sobre o banco restaurado; login, consulta e download de arquivo GridFS conferidos |
+| Revisões independentes | Auditoria de segurança: 0 crítico, 0 alto, 2 médios, 6 baixos. Revisão de código: 0 crítico, 7 importantes. Destino de cada achado na seção 4 |
+
+## 3. O que **não** foi verificado ou publicado
+
+- **Publicação**: nada publicado. Antes de publicar é preciso autorização para servidor/domínio, MongoDB com autenticação e HTTPS (lista em [OPERATIONS.md](OPERATIONS.md#implantação)).
+- **Dockerfile** e **CI** (`.github/workflows/ci.yml`): escritos, **não executados** — Docker não está instalado e não há repositório remoto.
+- **Envio de e-mail**: **não implementado**. Recuperação de senha e convites funcionam por link gerado pelo administrador/gestor; em `APP_ENV=dev` as mensagens vão para `data/outbox/`.
+- **Leitor de tela real** e medição automatizada de contraste (axe/Lighthouse) não foram executados; contraste foi calculado a partir dos tokens de cor e a estrutura foi conferida pela árvore de acessibilidade.
+- **Carga e desempenho** sob volume real não foram medidos; há índices para as consultas existentes e paginação limitada a 100.
+- **Várias instâncias**: limitador de tentativas e cache de configurações são em memória (uma instância).
+
+## 4. Achados das revisões e destino
+
+| Achado | Destino |
+|---|---|
+| Limitador de tentativas vira global atrás de proxy | Corrigido: `TRUSTED_PROXY` + último salto do `X-Forwarded-For` |
+| Bloqueio de conta por terceiros, enumeração e corrida na contagem | Corrigido: falhas contadas por (e-mail, IP) em memória, resposta igual para e-mail inexistente |
+| Sessões e links sobrevivem à troca de senha | Corrigido |
+| Link de senha gerado por admin permite agir como o usuário | Mitigado: quem gerou o link fica registrado na auditoria do uso. **Pendente** de decisão: notificar o usuário quando houver e-mail |
+| Convite de equipe sem prova de posse do e-mail | **Pendente** (depende de SMTP) |
+| Mudança de impressora concorrente com reserva | Corrigido: capacidades congeladas enquanto reservada, atualização condicionada |
+| Arquivos órfãos e uploads ilimitados | Corrigido: descarte em falha; cotas por demanda, ciclo e organização |
+| HSTS ausente | Corrigido (quando `COOKIE_SECURE=true`) |
+| Requisitos da demanda divergindo do protocolo congelado | Corrigido: protocolo é piso na correspondência |
+| Edição bloqueada após retirada da versão do protocolo | Corrigido (API e formulário) |
+| Períodos de relatório/auditoria em UTC | Corrigido: limites de dia em America/Sao_Paulo |
+| Texto com acentuação corrompida | Corrigido (causado por edição via PowerShell) |
+| Prazo removível de demanda aberta | Corrigido |
+| Reserva não liberada em exceção | Corrigido |
+| Índices faltando para ordenação e relatórios | Corrigido |
+| Leituras repetidas de configurações | Corrigido (cache invalidado ao salvar) |
+| Lista de situações duplicada; vocabulário de encerramento | Corrigido |
+| Renomear parceiro não propagava | Corrigido |
+| Rejeitar a partir de pendências | Mantido e documentado na SPEC |
+| Detalhes de interface (botão para perfil sem permissão, link do painel, "atrasada" em trabalho encerrado, nome acentuado no download) | Corrigidos |
+
+## 5. Pendências que dependem da AACD ou de decisão do projeto
+
+1. **Critérios técnicos e clínicos**: tecnologias e materiais aceitos (biocompatibilidade), volume mínimo, parâmetros reais dos protocolos (infill, camada, ensaios). Hoje estão "não configurados" ou com valores fictícios `[DEMO]`.
+2. **Ponto de entrega** real para o cálculo de proximidade (hoje: centro de São Paulo, rotulado como padrão).
+3. **Retenção de dados**: prazos para demandas, histórico e auditoria; revisão jurídica/LGPD. Nenhuma conformidade é declarada.
+4. **Servidor de e-mail** institucional (para recuperação de senha, convites e notificações).
+5. **Hospedagem e operação** após o fim das disciplinas (proposta, p. 4).
+6. **Busca textual** em grande volume: hoje regex escapado sem índice de texto.
+
+## 6. Ambiente desta máquina
+
+- Ferramentas portáteis em `.tools/` (fora do git): JDK 21 Temurin, Maven 3.9.9, MongoDB 8.0.4 e Database Tools 100.10.0. O MongoDB 8.3 instalado no Windows não inicia aqui (erro `0xC0000139`).
+- Bancos locais: `hub_aacd` (configuração atual do `.env`), `hub_aacd_dev` (usado nos testes de navegador de 26/10, com os registros criados pela interface) e `hub_restore_check` (verificação de restauração; pode ser apagado).
+- Para executar: [README.md](../README.md). Senha dos usuários `@demo.hub.local`: `DEMO_PASSWORD` do `.env`.

@@ -8,6 +8,8 @@ import org.bson.Document;
 import org.bson.types.ObjectId;
 
 import java.io.InputStream;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.security.DigestInputStream;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -63,6 +65,13 @@ public final class FileStore {
 
     /** Remove arquivo recém-gravado cujo registro não chegou a ser salvo (evita órfãos no GridFS). */
     public void discard(ObjectId id) { db.files.delete(id); }
+
+    /** Anexo com nome ASCII de reserva e o nome original em UTF-8 (RFC 6266 / RFC 5987). */
+    public static String contentDisposition(String filename) {
+        String ascii = filename.replaceAll("[^\\x20-\\x7E]|[\"\\\\;]", "_");
+        String encoded = URLEncoder.encode(filename, StandardCharsets.UTF_8).replace("+", "%20");
+        return "attachment; filename=\"" + ascii + "\"; filename*=UTF-8''" + encoded;
+    }
 
     static String sanitize(String filename) {
         String base = filename == null ? "arquivo" : filename.replace('\\', '/');

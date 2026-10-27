@@ -16,16 +16,19 @@ async function listView(view, ctx, { title, intro, basePath, fixed = {}, columns
     field({ label: 'Prioridade', name: 'priority', type: 'select', value: q.get('priority') || '',
       options: [{ value: '', label: 'Todas' }].concat(options.priorities) }),
     h('div', { class: 'field' }, h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'overdue', checked: q.get('overdue') === 'true' }), 'Só atrasadas')),
+    h('div', { class: 'field' }, h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'pendingFiles', checked: q.get('pendingFiles') === 'true' }), 'Com arquivos a homologar')),
     h('button', { class: 'btn', type: 'submit', text: 'Filtrar' }));
   onSubmit(filters, async (data) => ctx.navigate(basePath + query({
-    q: data.get('q'), status: data.get('status'), priority: data.get('priority'), overdue: data.get('overdue') ? 'true' : '',
+    q: data.get('q'), status: data.get('status'), priority: data.get('priority'),
+    overdue: data.get('overdue') ? 'true' : '', pendingFiles: data.get('pendingFiles') ? 'true' : '',
   })));
   const results = h('div', { 'aria-live': 'polite' });
   mount(view,
     h('div', { class: 'page-header' }, h('h1', { text: title }),
       ctx.me.permissions.includes('DEMAND_EDIT') ? h('a', { class: 'btn', href: '#/demandas/nova', text: '+ Nova demanda' }) : null),
     intro ? h('p', { class: 'muted', text: intro }) : null, filters, results);
-  const params = { q: q.get('q'), status: q.get('status'), priority: q.get('priority'), overdue: q.get('overdue'), page: q.get('page'), ...fixed };
+  const params = { q: q.get('q'), status: q.get('status'), priority: q.get('priority'), overdue: q.get('overdue'),
+    pendingFiles: q.get('pendingFiles'), page: q.get('page'), ...fixed };
   await load(results, () => get('/api/demands' + query(params)), (r) => [
     table({ caption: title, rows: r.items, columns, emptyTitle: 'Nenhuma demanda encontrada', emptyText: 'Ajuste os filtros ou crie uma nova demanda.' }),
     pagination(r, (page) => ctx.navigate(basePath + query({ ...Object.fromEntries(q), page }))),

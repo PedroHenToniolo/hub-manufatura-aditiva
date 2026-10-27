@@ -57,9 +57,19 @@ public final class Db {
         demands.createIndex(Indexes.ascending("assignedOrgId", "status"));
         demands.createIndex(Indexes.ascending("assignments.organizationId"));
         demands.createIndex(Indexes.descending("updatedAt"));
+        // Ordenação padrão da lista (encerradas por último, prioridade, prazo).
+        demands.createIndex(Indexes.compoundIndex(Indexes.ascending("finalRank"), Indexes.descending("priorityRank"),
+                Indexes.ascending("dueDate", "code")));
+        // Períodos dos relatórios.
+        demands.createIndex(Indexes.ascending("createdAt"));
+        demands.createIndex(Indexes.ascending("completedAt"));
+        demands.createIndex(Indexes.ascending("inspections.at"));
+        demands.createIndex(Indexes.ascending("assignments.endedAt"));
+        printers.createIndex(Indexes.ascending("reservedFor"));
         audit.createIndex(Indexes.descending("at"));
         audit.createIndex(Indexes.ascending("entityType", "entityId"));
         audit.createIndex(Indexes.ascending("actorId"));
+        audit.createIndex(Indexes.ascending("actorEmail", "at"));
         database.getCollection("files.files").createIndex(Indexes.ascending("metadata.ownerId"));
     }
 

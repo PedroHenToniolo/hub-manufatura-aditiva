@@ -27,7 +27,7 @@ Base: `/api`. JSON em UTF-8. Datas de calendário como `AAAA-MM-DD`; instantes e
 | 409 | `CONFLICT` | Transição inválida para a situação atual; alteração concorrente; duplicidade |
 | 413 | `TOO_LARGE` | Arquivo acima de `UPLOAD_MAX_MB` |
 | 422 | `BUSINESS_RULE` | Pré-requisito não atendido. Lista em `fields.blockers` (uma linha por motivo) |
-| 429 | `RATE_LIMITED`, `LOCKED` | Excesso de tentativas por IP / conta bloqueada temporariamente |
+| 429 | `RATE_LIMITED` | Excesso de tentativas por IP, ou 5 falhas de login do mesmo e-mail a partir do mesmo IP em 15 min (resposta idêntica exista ou não a conta) |
 | 500 | `INTERNAL` | Erro inesperado; informe o `requestId` (também no cabeçalho `X-Request-Id`) |
 
 Perfis: **ADM** administrador, **EQ** equipe AACD, **RT** responsável técnico/clínico, **PAR** parceiro produtor (só a própria organização). Matriz completa em [SPEC.md §2](SPEC.md#2-perfis-e-matriz-de-permissões).
@@ -68,7 +68,7 @@ Perfis: **ADM** administrador, **EQ** equipe AACD, **RT** responsável técnico/
 
 | Método e rota | Quem | Corpo | Observações |
 |---|---|---|---|
-| `GET /demands` | EQ, RT | `q, status, priority, overdue=true, view=producao\|qualidade, page, size` | ordena por prioridade e prazo; encerradas por último |
+| `GET /demands` | EQ, RT | `q, status, priority, overdue=true, pendingFiles=true, view=producao\|qualidade, page, size` | ordena por prioridade e prazo; encerradas por último; `pendingFiles` = rascunho/aberta com arquivo aguardando homologação |
 | `GET /demands/options` | EQ, RT | — | situações, prioridades, tipos de ocorrência, versões de protocolo homologadas |
 | `POST /demands` | EQ | `{title, technicalDescription, quantity, priority, dueDate?, patientRef?, protocolId?, protocolVersion?, requirements:{technology?, materials[], minVolume?}, internalNotes?, responsibleUserId?}` | nasce `RASCUNHO`; `patientRef` só aceita identificador interno (rejeita formato de CPF) |
 | `GET /demands/{id}` | EQ, RT, PAR | — | AACD: completo + `allowedActions`, `openBlockers`/`assignBlockers`, `protocolUpdate`. PAR: projeção sem `patientRef`, notas internas e dados de outras organizações |
@@ -114,7 +114,7 @@ Respostas: a demanda atualizada (na projeção do usuário). `409` se a ação n
 | `POST /protocols/{id}/versions/{n}/files` · `DELETE .../files/{fileId}` | RT | multipart `file` — só rascunho |
 | `POST /protocols/{id}/versions/{n}/homologate` | RT | `{justification}` — exige todos os parâmetros definidos |
 | `POST /protocols/{id}/versions/{n}/retire` | RT | `{justification}` |
-| `GET /files/{id}` | conforme o dono do arquivo | download como anexo (`application/octet-stream`); auditado |
+| `GET /files/{id}` | conforme o dono do arquivo | download como anexo (`application/octet-stream`, `filename` ASCII + `filename*` UTF-8); auditado |
 
 ## Administração (ADM)
 

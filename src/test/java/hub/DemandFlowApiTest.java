@@ -238,6 +238,50 @@ class DemandFlowApiTest extends ApiTestBase {
     }
 
     @Test
+    void pendingFilesFilterListsOnlyDemandsAwaitingFileHomologation() {
+        JsonNode items = login("equipe").get("/api/demands?pendingFiles=true&size=100").json().path("items");
+        assertTrue(items.size() >= 1);
+        for (JsonNode d : items) assertTrue(List.of("RASCUNHO", "ABERTA").contains(d.path("status").asText()));
+    }
+
+    @Test
+    void openDemandKeepsItsDueDateAndItsProtocolEvenAfterRetirement() {
+        Session staff = login("equipe"), tech = login("tecnico");
+        String protocol = tech.post("/api/protocols", Map.of("code", "PROT-TESTE-RETIRADA", "title", "Protocolo de teste")).json().path("id").asText();
+        tech.put("/api/protocols/" + protocol + "/versions/1", Map.of("requirements", Map.of("technology", "FDM", "materials", List.of("PETG")),
+                "parameters", List.of(Map.of("name", "Altura de camada", "value", "0,2", "unit", "mm"))));
+        assertEquals(200, tech.post("/api/protocols/" + protocol + "/versions/1/homologate", Map.of("justification", "Teste de retirada")).status());
+        Map<String, Object> body = new java.util.HashMap<>(Map.of("title", "Teste de retirada",
+                "technicalDescription", "Demanda para testar versão retirada.", "quantity", 1, "priority", "MEDIA",
+                "dueDate", LocalDate.now().plusDays(10).toString(), "protocolId", protocol, "protocolVersion", 1));
+        String id = staff.post("/api/demands", body).json().path("id").asText();
+        String fileId = staff.stl("/api/demands/" + id + "/files", "p.stl", "p.stl").json().path("files").get(0).path("fileId").asText();
+        tech.post("/api/demands/" + id + "/files/" + fileId + "/homologate", Map.of());
+        assertEquals("ABERTA", staff.post("/api/demands/" + id + "/actions/OPEN", Map.of()).json().path("status").asText());
+        assertEquals(200, tech.post("/api/protocols/" + protocol + "/versions/1/retire", Map.of("justification", "Substituída")).status());
+
+        body.put("title", "Teste de retirada (editada)");
+        Response edited = staff.put("/api/demands/" + id, body);
+        assertEquals(200, edited.status(), edited.body());
+        assertEquals(1, edited.json().path("protocol").path("snapshot").path("parameters").size());
+
+        body.remove("dueDate");
+        assertEquals(400, staff.put("/api/demands/" + id, body).status(), "demanda aberta não pode perder o prazo");
+    }
+
+    @Test
+    void reservedPrinterCapabilitiesAreFrozen() {
+        Session staff = login("equipe"), tech = login("tecnico");
+        String id = openDemand(staff, tech, "Capacidade congelada");
+        String printer = printerOf(staff.get("/api/demands/" + id + "/matches"), "Mauá");
+        staff.post("/api/demands/" + id + "/actions/ASSIGN", Map.of("printerId", printer));
+        Response change = login("parceiro.maua").put("/api/my/printers/" + printer, Map.of("name", "Trocada", "technology", "FDM",
+                "materials", List.of("PLA"), "buildVolume", Map.of("x", 250, "y", 210, "z", 220)));
+        assertEquals(422, change.status(), change.body());
+        staff.post("/api/demands/" + id + "/actions/CANCEL", Map.of("justification", "Fim do teste de reserva."));
+    }
+
+    @Test
     void dashboardAndReportsAggregateOperationalData() {
         Session staff = login("equipe");
         JsonNode dash = staff.get("/api/dashboard").json();

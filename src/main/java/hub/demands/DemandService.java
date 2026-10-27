@@ -57,7 +57,8 @@ public final class DemandService {
         this.matching = matching;
     }
 
-    public record ListFilter(String q, DemandStatus status, Priority priority, boolean overdue, String view, Page page) {}
+    public record ListFilter(String q, DemandStatus status, Priority priority, boolean overdue, boolean pendingFiles,
+                             String view, Page page) {}
 
     public Document list(CurrentUser user, ListFilter f) {
         Permission.DEMAND_VIEW.require(user);
@@ -71,6 +72,10 @@ public final class DemandService {
         if (f.overdue()) {
             where.add(lt("dueDate", today()));
             where.add(nin("status", List.of("CONCLUIDA", "CANCELADA", "ENTREGA_REGISTRADA")));
+        }
+        if (f.pendingFiles()) {
+            where.add(in("status", EDITABLE));
+            where.add(elemMatch("files", eq("status", "PENDENTE")));
         }
         if ("producao".equals(f.view())) where.add(in("status", DemandStatus.WITH_PARTNER));
         if ("qualidade".equals(f.view())) where.add(in("status", List.of("AGUARDANDO_INSPECAO", "RETRABALHO", "REPROVADA", "APROVADA")));

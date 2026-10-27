@@ -55,8 +55,9 @@ export function todayIso() {
   return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 }
 
+/** Sem situação (trabalho já encerrado para o parceiro) nunca é marcado como atrasado. */
 export function isOverdue(day, status) {
-  return day && day < todayIso() && !['CONCLUIDA', 'CANCELADA', 'ENTREGA_REGISTRADA'].includes(status);
+  return !!status && !!day && day < todayIso() && !['CONCLUIDA', 'CANCELADA', 'ENTREGA_REGISTRADA'].includes(status);
 }
 
 export function bytes(n) {
