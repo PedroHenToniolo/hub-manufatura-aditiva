@@ -1,4 +1,4 @@
-# Hub de Manufatura Aditiva para Saúde — AACD × Instituto Mauá
+# Hub de Manufatura Aditiva para Saúde (AACD e Instituto Mauá)
 
 Plataforma web que conecta as demandas de próteses e componentes impressos em 3D da AACD à capacidade produtiva de universidades, FabLabs, empresas e voluntários (com foco inicial na rede do Grande ABC): credenciamento de parceiros, inventário de impressoras e materiais, protocolos técnicos versionados, recomendação de parceiros por regras explicadas, distribuição, produção, inspeção, entrega e rastreabilidade de todo o ciclo.
 
@@ -39,9 +39,13 @@ Acesse <http://localhost:8080>. Com `SEED_DEMO=true` (padrão do `.env.example`)
 | `tecnico` | Responsável técnico/clínico |
 | `coordenacao` | Equipe AACD + responsável técnico (perfis acumulados) |
 | `parceiro.maua`, `parceiro.santoandre` | Parceiros credenciados |
-| `voluntario.sbc` | Parceiro com pendências |
-| `empresa.diadema` | Parceiro em análise |
+| `voluntario.sbc` | Parceiro com pendências (sem acesso a trabalhos) |
+| `empresa.diadema` | Parceiro aguardando aprovação (sem acesso a trabalhos) |
 | `fablab.saocaetano` | Parceiro suspenso |
+
+### Cadastro e aprovação de parceiros
+
+Quem se cadastra pelo site entra na plataforma, mas só acessa trabalhos e convida a equipe depois que o administrador ou o responsável técnico aprova o credenciamento. O administrador encontra os cadastros pendentes ao entrar (Rede de parceiros, filtro "Aguardando aprovação"). Regras completas em [docs/SPEC.md §3.1](docs/SPEC.md#31-credenciamento-e-aprovação-de-parceiro).
 
 ### Ambiente desta máquina (Windows, sem instalação global)
 

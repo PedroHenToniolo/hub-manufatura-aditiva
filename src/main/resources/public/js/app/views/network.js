@@ -19,7 +19,7 @@ export async function partners(view, ctx) {
   const shortcut = (status, text) => h('a', { class: 'btn btn-sm ' + ((q.get('status') || '') === status ? '' : 'btn-secondary'),
     href: '#/parceiros' + query({ status }), 'aria-current': (q.get('status') || '') === status ? 'page' : null, text });
   mount(view, h('h1', { text: 'Parceiros e credenciamento' }),
-    h('p', { class: 'muted', text: 'A pré-verificação automática confere dados e requisitos configurados, mas não aprova ninguém. A equipe AACD pode registrar pendências. Aprovar, rejeitar e suspender cabe ao administrador ou ao responsável técnico.' }),
+    h('p', { class: 'muted', text: 'A pré-verificação automática confere dados e requisitos configurados, mas não aprova o cadastro. A equipe AACD pode registrar pendências. Aprovar, rejeitar e suspender cabe ao administrador ou ao responsável técnico.' }),
     h('nav', { class: 'actions section', 'aria-label': 'Atalhos de credenciamento' },
       shortcut('EM_ANALISE', 'Aguardando aprovação'), shortcut('PENDENCIAS', 'Com pendências'), shortcut('', 'Todos')),
     filters, results);

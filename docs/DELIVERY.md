@@ -1,5 +1,14 @@
 # Relatório de entrega
 
+## Atualização de 27/10/2026: cadastro, aprovação e revisão de textos
+
+- **Regra decidida pelo responsável pelo projeto**: o administrador aprova o credenciamento dos parceiros, junto com o responsável técnico (SPEC A10).
+- **Parceiro aguardando aprovação** entra na plataforma e mantém seus dados, mas não acessa trabalhos nem convida integrantes. O bloqueio é feito no servidor e a mensagem explica o motivo e o próximo passo.
+- **Conta desativada** recebe aviso claro, mostrado só a quem informou a senha correta.
+- **Campos privilegiados** (perfis, situação da conta, credenciamento) enviados no cadastro ou no perfil são ignorados. Tentativas de autoaprovação e de virar administrador recebem 403.
+- **Textos** da interface, das mensagens da API e da documentação revisados, sem travessão e sem sinal de multiplicação. Volumes passaram a ser escritos como "X 220 mm, Y 220 mm, Z 250 mm".
+- **Verificação**: 137 testes passando e fluxo completo testado no navegador (cadastro, conta pendente, aprovação pelo administrador, nova sessão do parceiro, chamadas diretas à API e conta desativada).
+
 Situação em 27/10/2026. Repositório git local, branch `main`. **Nada foi publicado**: não há servidor de produção, domínio, repositório remoto nem serviço contratado. A aplicação roda apenas nesta máquina, com dados fictícios.
 
 ## 1. O que foi implementado
@@ -36,7 +45,7 @@ Linguagens: Java (backend) e HTML/CSS/JavaScript puro (frontend). Python não fo
 ## 3. O que **não** foi verificado ou publicado
 
 - **Publicação**: nada publicado. Antes de publicar é preciso autorização para servidor/domínio, MongoDB com autenticação e HTTPS (lista em [OPERATIONS.md](OPERATIONS.md#implantação)).
-- **Dockerfile** e **CI** (`.github/workflows/ci.yml`): escritos, **não executados** — Docker não está instalado e não há repositório remoto.
+- **Dockerfile** e **CI** (`.github/workflows/ci.yml`): escritos, mas **não executados nesta máquina**, porque o Docker não está instalado. O CI roda no GitHub a cada envio; o resultado deve ser conferido na aba Actions.
 - **Envio de e-mail**: **não implementado**. Recuperação de senha e convites funcionam por link gerado pelo administrador/gestor; em `APP_ENV=dev` as mensagens vão para `data/outbox/`.
 - **Leitor de tela real** e medição automatizada de contraste (axe/Lighthouse) não foram executados; contraste foi calculado a partir dos tokens de cor e a estrutura foi conferida pela árvore de acessibilidade.
 - **Carga e desempenho** sob volume real não foram medidos; há índices para as consultas existentes e paginação limitada a 100.

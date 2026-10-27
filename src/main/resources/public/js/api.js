@@ -30,7 +30,8 @@ export async function api(path, { method = 'GET', body, form } = {}) {
   const data = await res.json().catch(() => null);
   if (!res.ok) {
     const e = (data && data.error) || {};
-    throw new ApiError(res.status, e.code || 'HTTP_' + res.status, e.message || 'Erro inesperado.', e.fields || {}, e.requestId);
+    throw new ApiError(res.status, e.code || 'HTTP_' + res.status,
+      e.message || `O servidor respondeu com erro ${res.status}. Tente de novo em instantes.`, e.fields || {}, e.requestId);
   }
   return data;
 }

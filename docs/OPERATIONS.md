@@ -35,7 +35,7 @@ Lista de verificação antes de publicar (pedir autorização antes de publicar 
 - [ ] Rotina de backup agendada e uma restauração testada.
 - [ ] Requisitos técnicos de credenciamento e ponto de entrega definidos pela AACD em Configurações.
 - [ ] Revisão jurídica/LGPD e definição institucional de retenção (ver abaixo).
-- [ ] Servidor de e-mail: **não implementado** — até lá, links de senha e convites são gerados pelo administrador.
+- [ ] Servidor de e-mail: **não implementado**. Até lá, links de senha e convites são gerados pelo administrador (ou pelo gestor do parceiro, no caso de convites para a equipe).
 
 Atrás do proxy, defina `TRUSTED_PROXY` com o IP dele e configure o proxy para acrescentar o IP do cliente ao `X-Forwarded-For`; sem isso, todos os usuários compartilhariam o limite de tentativas do IP do proxy e a auditoria registraria só esse IP. Com `COOKIE_SECURE=true` a aplicação envia `Strict-Transport-Security`.
 
@@ -45,7 +45,7 @@ O limitador de tentativas, o contador de falhas e o cache de configurações fic
 
 ## Observabilidade
 
-- `GET /api/health` responde `{"status":"ok"}` após consultar o MongoDB — use no monitor de disponibilidade.
+- `GET /api/health` responde `{"status":"ok"}` depois de consultar o MongoDB. Use esse endereço no monitor de disponibilidade.
 - Cada requisição da API gera uma linha de log: método, rota, status, duração e `req=<id>`. O mesmo id volta no cabeçalho `X-Request-Id` e nas mensagens de erro, para correlacionar relato do usuário e log.
 - Erros inesperados são registrados com pilha e `requestId`; o usuário vê apenas o código.
 - Corpos de requisição, senhas, tokens e conteúdo de arquivos não são registrados.

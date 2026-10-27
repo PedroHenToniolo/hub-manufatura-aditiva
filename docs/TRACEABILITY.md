@@ -10,6 +10,10 @@ Legenda de verificação: **U** teste unitário, **I** teste de integração HTT
 | Arquivos de fabricação homologados e versionados | `DemandService.uploadFile/homologateFile`, `DemandRules.fileBlockers` | U `DemandRulesTest`; I `versionedFilesMustBeHomologatedBeforeOpening`; N v1 → v2 "Substituído" |
 | Cadastrar e credenciar parceiros | `PartnerService.register`, `NetworkService.decide`, `Accreditation` | U `AccreditationTest`; I `PartnerFlowApiTest.fullAccreditationCycle`; N cadastro público e aprovação pela UI |
 | Pré-verificação automática ≠ aprovação | `Precheck` (AVISO para requisito não configurado), `Accreditation.authorize` bloqueia aprovação com FALHA | U `PrecheckTest`; I `approvalIsBlockedWhenPrecheckFails`; N aviso "não é aprovação" |
+| Administrador aprova o credenciamento junto com o responsável técnico (SPEC A10) | `Permission.ACCREDITATION_DECIDE` e `NETWORK_VIEW` incluem `ADMIN`; página inicial do administrador nos cadastros pendentes | U `adminReviewsAndDecidesPartnerAccreditation`, `staffCannotApproveButAdminAndTechCan`; I `pendingPartnerIsToldWhyAndAdminApprovalPersistsAcrossSessions`; N aprovação pelo administrador e nova sessão do parceiro |
+| Parceiro pendente recebe mensagem clara e não acessa áreas restritas | `PartnerGate` (trabalhos e convites), `Accreditation.restrictionMessage`, aviso no painel | U `onlyApprovedOrSuspendedOrganizationsWorkOnJobs`, `restrictionMessageTellsThePartnerWhatToDo`; I mesmo teste acima; N mensagem em Trabalhos e convite oculto |
+| Usuário comum não se aprova nem ganha privilégios | campos privilegiados ignorados no cadastro e no perfil; rotas de decisão e de administração exigem permissão | I `privilegedFieldsSentByThePartnerAreIgnored`, `partnerCannotApproveItselfNorGainAdminRights`; N chamadas diretas à API pelo navegador |
+| Conta desativada recebe aviso claro | `AuthService.login` informa a desativação só após a senha correta | I `deactivatedAccountGetsAClearMessageOnlyAfterTheRightPassword`; N login de conta desativada |
 | Pendências, aprovação, rejeição, suspensão com autor/data/justificativa | `NetworkService.applyAccreditation` grava `decisions[]` + auditoria | I `fullAccreditationCycle` (3 decisões e autor); N histórico de decisões |
 | Impressoras, materiais, localização, disponibilidade | `PartnerService` (impressoras, disponibilidade, localização por coordenadas ou centro do município) | I `partnerManagesPrintersAvailabilityAndTeam`; N impressora criada pela UI |
 | Inventário da rede | `NetworkService.inventory` (agregação com `$lookup` e `$facet`) | I `networkInventoryShowsCapacityAcrossPartners`; N tela Inventário |
@@ -77,6 +81,6 @@ Legenda de verificação: **U** teste unitário, **I** teste de integração HTT
 | Atribuição, aceite e acompanhamento | ciclo completo em teste e no navegador |
 | Inspeção aprova ou envia para retrabalho | teste e navegador (aprovação e retrabalho) |
 | Histórico rastreia responsáveis, arquivos e decisões | teste do ciclo completo; linha do tempo no navegador |
-| Testes cobrem sucesso, falha e acesso indevido | 128 testes (`mvn test`) |
+| Testes cobrem sucesso, falha e acesso indevido | 137 testes (`mvn test`) |
 | Telas principais em desktop e celular | navegador interno, 1024 px e 375 px |
 | Sem botões centrais sem ação nem integrações simuladas como reais | e-mail declarado como não configurado; Docker e CI marcados como não executados localmente |

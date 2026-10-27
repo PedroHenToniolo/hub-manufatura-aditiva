@@ -144,7 +144,7 @@ export function errorState(err, retry) {
   if (err && err.status === 401) {
     return alertBox('warning', 'Sessão expirada', h('p', {}, 'Entre novamente para continuar. ', h('a', { href: '/entrar.html', text: 'Ir para o acesso' })));
   }
-  return alertBox('danger', 'Não foi possível carregar', h('p', { text: (err && err.message) || 'Erro inesperado.' }),
+  return alertBox('danger', 'Não foi possível carregar', h('p', { text: (err && err.message) || 'O servidor não respondeu como esperado.' }),
     retry ? h('button', { class: 'btn btn-secondary btn-sm', type: 'button', onclick: retry, text: 'Tentar novamente' }) : null);
 }
 
