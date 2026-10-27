@@ -66,7 +66,7 @@ public final class DemandRules {
         List<Document> inspections = demand.getList("inspections", Document.class, List.of()).stream()
                 .filter(i -> i.getInteger("cycle", -1) == cycle).toList();
         boolean approved = !inspections.isEmpty() && "APROVADA".equals(inspections.get(inspections.size() - 1).getString("result"));
-        if (!approved) blockers.add("Não há inspeção aprovada para o ciclo de produção atual — validação obrigatória pendente.");
+        if (!approved) blockers.add("Não há inspeção aprovada para o ciclo de produção atual. A validação obrigatória está pendente.");
         if (demand.get("delivery") == null) blockers.add("Registre a entrega antes de concluir.");
         return blockers;
     }

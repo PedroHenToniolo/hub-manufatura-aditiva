@@ -38,14 +38,17 @@ export function focusTitle(container) {
 
 // ---- Formatação ----------------------------------------------------------------------------
 
-export function formatDateTime(iso) {
-  if (!iso) return '—';
+/** Texto padrão para valores ausentes em tabelas e listas de dados. */
+export const NOT_INFORMED = 'Não informado';
+
+export function formatDateTime(iso, empty = NOT_INFORMED) {
+  if (!iso) return empty;
   return new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 }
 
 /** Datas de calendário (AAAA-MM-DD) sem conversão de fuso. */
-export function formatDay(day) {
-  if (!day) return '—';
+export function formatDay(day, empty = NOT_INFORMED) {
+  if (!day) return empty;
   const [y, m, d] = day.slice(0, 10).split('-');
   return `${d}/${m}/${y}`;
 }
@@ -60,8 +63,13 @@ export function isOverdue(day, status) {
   return !!status && !!day && day < todayIso() && !['CONCLUIDA', 'CANCELADA', 'ENTREGA_REGISTRADA'].includes(status);
 }
 
+/** Volume de impressão {x, y, z} em milímetros. */
+export function volumeText(v, empty = NOT_INFORMED) {
+  return v ? `X ${v.x} mm, Y ${v.y} mm, Z ${v.z} mm` : empty;
+}
+
 export function bytes(n) {
-  if (n == null) return '—';
+  if (n == null) return NOT_INFORMED;
   if (n < 1024) return n + ' B';
   if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
   return (n / 1024 / 1024).toFixed(1) + ' MB';
@@ -95,9 +103,11 @@ export const LABELS = {
   ATRASO: 'Atraso', FALHA_IMPRESSAO: 'Falha de impressão', FALTA_MATERIAL: 'Falta de material', EQUIPAMENTO: 'Equipamento',
   LOGISTICA: 'Logística', OUTRO: 'Outro', PRODUCAO: 'Produção', INSPECAO: 'Inspeção',
   APROVADA: 'Aprovada', RETRABALHO: 'Retrabalho', REPROVADA: 'Reprovada',
+  REFUSE: 'Recusada pelo parceiro', RETURN: 'Devolvida pelo parceiro', WITHDRAW: 'Retirada pela AACD',
+  REOPEN: 'Reaberta após reprovação', CANCEL: 'Demanda cancelada',
 };
 
-export function label(code) { return LABELS[code] || code || '—'; }
+export function label(code) { return LABELS[code] || code || NOT_INFORMED; }
 
 export function badge(code, text) {
   const [tone, symbol] = TONES[code] || ['neutral', '•'];
@@ -121,6 +131,10 @@ export function alertBox(kind, title, ...body) {
 
 /** Erro de carregamento: acesso negado, sessão expirada ou falha com opção de tentar de novo. */
 export function errorState(err, retry) {
+  if (err && err.code === 'ACCREDITATION_REQUIRED') {
+    return alertBox('info', 'Disponível após a aprovação do credenciamento', h('p', { text: err.message }),
+      h('p', {}, h('a', { href: '#/organizacao', text: 'Ver a situação do credenciamento' })));
+  }
   if (err && err.status === 403) {
     return alertBox('warning', 'Acesso negado', h('p', { text: 'Seu perfil não tem permissão para ver este conteúdo. Se precisar dele, fale com o administrador da plataforma.' }));
   }
@@ -174,7 +188,7 @@ export function pagination(result, onPage) {
     return h('p', { class: 'pagination muted', text: `${result ? result.total : 0} registro(s)` });
   }
   return h('nav', { class: 'pagination', 'aria-label': 'Paginação' },
-    h('span', { text: `Página ${result.page} de ${result.pages} — ${result.total} registro(s)` }),
+    h('span', { text: `Página ${result.page} de ${result.pages}, ${result.total} registro(s)` }),
     h('span', { class: 'actions' },
       h('button', { class: 'btn btn-secondary btn-sm', type: 'button', disabled: result.page <= 1, onclick: () => onPage(result.page - 1), text: '← Anterior' }),
       h('button', { class: 'btn btn-secondary btn-sm', type: 'button', disabled: result.page >= result.pages, onclick: () => onPage(result.page + 1), text: 'Próxima →' })));

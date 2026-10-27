@@ -20,6 +20,16 @@ class PermissionTest {
         assertTrue(Permission.USERS_MANAGE.allows(admin));
         assertTrue(Permission.AUDIT_VIEW.allows(admin));
         assertFalse(Permission.DEMAND_VIEW.allows(admin));
+        assertFalse(Permission.MATCHING_VIEW.allows(admin));
+        assertFalse(Permission.INSPECTION_RECORD.allows(admin));
+    }
+
+    @Test
+    void adminReviewsAndDecidesPartnerAccreditation() {
+        CurrentUser admin = user(Role.ADMIN);
+        assertTrue(Permission.NETWORK_VIEW.allows(admin));
+        assertTrue(Permission.ACCREDITATION_PENDENCY.allows(admin));
+        assertTrue(Permission.ACCREDITATION_DECIDE.allows(admin));
     }
 
     @Test

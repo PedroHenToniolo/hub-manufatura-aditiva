@@ -16,6 +16,8 @@ import hub.demands.DemandStatus;
 import hub.demands.Priority;
 import hub.files.FileStore;
 import hub.orgs.Accreditation;
+import hub.orgs.PartnerGate;
+import io.javalin.http.Handler;
 import io.javalin.Javalin;
 import io.javalin.http.Context;
 import org.bson.Document;
@@ -34,7 +36,7 @@ public final class ApiRoutes {
 
     public static void register(Javalin app, App.Services s) {
         RateLimiter authLimiter = new RateLimiter(s.config().authRateLimit(), 5 * 60_000, Clock.systemUTC());
-        RateLimiter registerLimiter = new RateLimiter(5, 60 * 60_000, Clock.systemUTC());
+        RateLimiter registerLimiter = new RateLimiter(s.config().registerRateLimit(), 60 * 60_000, Clock.systemUTC());
         boolean secure = s.config().cookieSecure();
         int hours = s.config().sessionHours();
 
@@ -78,7 +80,8 @@ public final class ApiRoutes {
             b.validate();
             s.auth().requestReset(email);
             ctx.status(202);
-            json(ctx, Map.of("message", "Se o e-mail estiver cadastrado, enviaremos as instruções de redefinição."));
+            json(ctx, Map.of("message", "Pedido registrado. O envio de e-mails ainda não está ativo, então o link pode não chegar. "
+                    + "Se não receber, peça um link de redefinição ao administrador da plataforma."));
         });
         app.post("/api/auth/password/reset", ctx -> {
             authLimiter.check("reset:" + RequestContext.ip());
@@ -118,6 +121,13 @@ public final class ApiRoutes {
             s.partners().deactivateTeamMember(user(ctx), id(ctx, "id", "Integrante"));
             ctx.status(204);
         });
+        // Parceiro sem credenciamento aprovado não usa trabalhos: vale para a lista e para qualquer rota de demanda.
+        Handler jobsGate = ctx -> {
+            CurrentUser u = userOrNull(ctx);
+            if (u != null) PartnerGate.requireJobsAccess(s.db(), u);
+        };
+        app.before("/api/my/jobs", jobsGate);
+        app.before("/api/demands/*", jobsGate);
         app.get("/api/my/jobs", ctx -> json(ctx, s.demands().partnerJobs(user(ctx), query(ctx, "view"), page(ctx))));
 
         // ---- Demandas (AACD; parceiro acessa as suas pelo mesmo detalhe) --------------------

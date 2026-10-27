@@ -29,7 +29,7 @@ import static com.mongodb.client.model.Sorts.ascending;
 
 /** Usuários, perfis e instituições (somente administrador). */
 public final class AdminService {
-    private static final Document USER_PROJECTION = new Document("passwordHash", 0).append("failedLogins", 0);
+    private static final Document USER_PROJECTION = new Document("passwordHash", 0);
 
     private final Db db;
     private final Audit audit;
@@ -60,7 +60,7 @@ public final class AdminService {
         ObjectId id = new ObjectId();
         try {
             db.users.insertOne(fields.append("_id", id).append("email", email).append("passwordHash", null)
-                    .append("failedLogins", 0).append("createdAt", new Date()));
+                    .append("createdAt", new Date()));
         } catch (MongoWriteException e) {
             throw ApiException.conflict("Já existe um usuário com este e-mail.");
         }

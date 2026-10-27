@@ -40,12 +40,12 @@ const titleCol = { label: 'Título', render: (d) => d.title };
 const status = { label: 'Situação', render: (d) => badge(d.status, d.statusLabel) };
 const priority = { label: 'Prioridade', render: (d) => badge(d.priority, d.priorityLabel) };
 const due = { label: 'Prazo', render: (d) => [formatDay(d.dueDate), ' ', overdueBadge(d)] };
-const partner = { label: 'Parceiro', render: (d) => d.assignedOrgName || '—' };
+const partner = { label: 'Parceiro', render: (d) => d.assignedOrgName || 'Nenhum' };
 
 export function list(view, ctx) {
   return listView(view, ctx, {
     title: 'Demandas', basePath: '/demandas',
-    columns: [code, titleCol, priority, status, due, partner, { label: 'Protocolo', render: (d) => d.protocol ? `${d.protocol.code} v${d.protocol.version}` : '—' }],
+    columns: [code, titleCol, priority, status, due, partner, { label: 'Protocolo', render: (d) => d.protocol ? `${d.protocol.code} v${d.protocol.version}` : 'Não selecionado' }],
   });
 }
 
@@ -74,9 +74,9 @@ async function demandForm(view, ctx, existing) {
   const vol = req.minVolume || {};
   const selectedProtocol = existing && existing.protocol ? `${existing.protocol.protocolId}|${existing.protocol.version}` : '';
   const protocolOptions = [{ value: '', label: options.protocols.length ? 'Selecione (obrigatório para abrir)' : 'Nenhum protocolo homologado disponível' }]
-    .concat(options.protocols.map((p) => ({ value: `${p.protocolId}|${p.version}`, label: `${p.code} v${p.version} — ${p.title}` })));
+    .concat(options.protocols.map((p) => ({ value: `${p.protocolId}|${p.version}`, label: `${p.code} v${p.version}: ${p.title}` })));
   if (selectedProtocol && !protocolOptions.some((o) => o.value === selectedProtocol)) {
-    protocolOptions.push({ value: selectedProtocol, label: `${existing.protocol.code} v${existing.protocol.version} — versão atual desta demanda (não está mais homologada para novas demandas)` });
+    protocolOptions.push({ value: selectedProtocol, label: `${existing.protocol.code} v${existing.protocol.version}: versão atual desta demanda (retirada para novas demandas)` });
   }
   const form = h('form', { class: 'card', novalidate: true },
     field({ label: 'Título', name: 'title', required: true, value: existing?.title, attrs: { maxlength: 160 } }),

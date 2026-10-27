@@ -68,6 +68,73 @@ class PartnerFlowApiTest extends ApiTestBase {
     }
 
     @Test
+    void pendingPartnerIsToldWhyAndAdminApprovalPersistsAcrossSessions() {
+        assertEquals(201, new Session().post("/api/public/partners",
+                registration("aprovacao.admin@teste.local", List.of(printer("Impressora Pendente")))).status());
+        Session pending = new Session();
+        assertEquals(200, pending.post("/api/auth/login", Map.of("email", "aprovacao.admin@teste.local", "password", "Senha-Teste-2026")).status());
+
+        // Pendente: entra, vê a situação, mas não usa trabalhos nem convida integrantes.
+        assertEquals("EM_ANALISE", pending.get("/api/my/dashboard").json().path("accreditation").path("status").asText());
+        Response jobs = pending.get("/api/my/jobs");
+        assertEquals(403, jobs.status());
+        assertEquals("ACCREDITATION_REQUIRED", jobs.json().path("error").path("code").asText());
+        assertTrue(jobs.error().contains("aguarda a aprovação"), jobs.error());
+        assertEquals(403, pending.post("/api/my/team", Map.of("name", "Fulano", "email", "fulano@teste.local")).status());
+        assertEquals(200, pending.get("/api/my/printers").status(), "cadastro de equipamentos continua liberado");
+
+        // Administrador encontra o cadastro pendente e aprova.
+        Session admin = login("admin");
+        Response list = admin.get("/api/partners?status=EM_ANALISE&q=Ribeir%C3%A3o");
+        assertEquals(200, list.status());
+        String orgId = list.json().path("items").get(0).path("id").asText();
+        Response approved = admin.post("/api/partners/" + orgId + "/accreditation/APPROVE",
+                Map.of("justification", "Dados conferidos pelo administrador."));
+        assertEquals(200, approved.status(), approved.body());
+        assertEquals("[DEMO] Ana Administradora", approved.json().path("accreditation").path("decisions").get(0).path("byName").asText());
+
+        // Nova sessão do parceiro: a aprovação foi gravada e libera as áreas restritas.
+        Session again = new Session();
+        again.post("/api/auth/login", Map.of("email", "aprovacao.admin@teste.local", "password", "Senha-Teste-2026"));
+        assertEquals("APROVADO", again.get("/api/my/dashboard").json().path("accreditation").path("status").asText());
+        assertEquals(200, again.get("/api/my/jobs").status());
+        assertEquals(201, again.post("/api/my/team", Map.of("name", "Integrante Aprovado", "email", "integrante.aprovado@teste.local")).status());
+        assertEquals(403, admin.get("/api/demands").status(), "aprovar credenciamento não dá ao admin acesso às demandas");
+    }
+
+    @Test
+    void privilegedFieldsSentByThePartnerAreIgnored() {
+        Map<String, Object> body = new java.util.HashMap<>(registration("campos.extras@teste.local", List.of(printer("Impressora X"))));
+        body.put("roles", List.of("ADMIN"));
+        body.put("active", true);
+        body.put("orgManager", true);
+        body.put("accreditation", Map.of("status", "APROVADO"));
+        assertEquals(201, new Session().post("/api/public/partners", body).status());
+        Session partner = new Session();
+        Response me = partner.post("/api/auth/login", Map.of("email", "campos.extras@teste.local", "password", "Senha-Teste-2026"));
+        assertEquals("[\"PARTNER\"]", me.get("roles").toString());
+
+        Map<String, Object> update = Map.of("name", "FabLab Teste Ribeirão", "partnerType", "FABLAB", "city", "Ribeirão Pires", "state", "SP",
+                "contact", Map.of("name", "Responsável Teste", "email", "campos.extras@teste.local"),
+                "accreditation", Map.of("status", "APROVADO"));
+        assertEquals(200, partner.put("/api/my/organization", update).status());
+        assertEquals("EM_ANALISE", partner.get("/api/my/dashboard").json().path("accreditation").path("status").asText());
+    }
+
+    @Test
+    void partnerCannotApproveItselfNorGainAdminRights() {
+        new Session().post("/api/public/partners", registration("auto.aprovacao@teste.local", List.of(printer("Impressora Y"))));
+        Session partner = new Session();
+        Response me = partner.post("/api/auth/login", Map.of("email", "auto.aprovacao@teste.local", "password", "Senha-Teste-2026"));
+        String orgId = me.json().path("organization").path("id").asText();
+        String userId = me.json().path("id").asText();
+        assertEquals(403, partner.post("/api/partners/" + orgId + "/accreditation/APPROVE", Map.of("justification", "Autoaprovação indevida")).status());
+        assertEquals(403, partner.put("/api/admin/users/" + userId, Map.of("name", "Eu", "roles", List.of("ADMIN"), "active", true)).status());
+        assertEquals(409, partner.post("/api/my/accreditation/resubmit", Map.of()).status(), "reenvio só existe com pendências");
+        assertEquals("[\"PARTNER\"]", partner.get("/api/auth/me").get("roles").toString());
+    }
+
+    @Test
     void approvalIsBlockedWhenPrecheckFails() {
         new Session().post("/api/public/partners", registration("sem.impressora@teste.local", List.of(printer("Única"))));
         Session partner = new Session();

@@ -61,7 +61,7 @@ public final class DemandWorkflow {
         try {
             return apply(user, d, action, current, next, justification, b, change);
         } catch (RuntimeException e) {
-            // Qualquer falha depois de reservar (conflito, erro de banco) desfaz a reserva — ADR-005.
+            // Qualquer falha depois de reservar (conflito, erro de banco) desfaz a reserva (ADR-005).
             if (change.reservedPrinter != null) release(change.reservedPrinter, id);
             throw e;
         }

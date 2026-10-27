@@ -151,7 +151,7 @@ public final class ReportService {
                 .append("currentByStatus", countBy(db.demands, null, "$status"));
     }
 
-    /** Números públicos da rede — sem nenhuma informação clínica. */
+    /** Números públicos da rede, sem nenhuma informação clínica. */
     public Document publicOverview() {
         Bson approved = and(eq("kind", "PARTNER"), eq("accreditation.status", "APROVADO"));
         List<String> cities = db.organizations.distinct("city", approved, String.class).into(new ArrayList<>());

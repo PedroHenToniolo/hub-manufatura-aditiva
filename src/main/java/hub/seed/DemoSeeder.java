@@ -48,7 +48,7 @@ public final class DemoSeeder {
             throw new IllegalStateException("SEED_DEMO=true exige DEMO_PASSWORD válida (10+ caracteres, letras e números/símbolos).");
         }
         LOG.info("Criando dados FICTÍCIOS de demonstração...");
-        s.db().organizations.insertOne(new Document("kind", "AACD").append("name", "[DEMO] AACD — unidade fictícia")
+        s.db().organizations.insertOne(new Document("kind", "AACD").append("name", "[DEMO] AACD, unidade fictícia")
                 .append("city", "São Paulo").append("state", "SP").append("createdAt", new Date()));
         user("admin", "[DEMO] Ana Administradora", password, Role.ADMIN);
         CurrentUser staff = user("equipe", "[DEMO] Bruno Equipe AACD", password, Role.AACD_STAFF);
@@ -101,7 +101,7 @@ public final class DemoSeeder {
                         Map.of("name", "Perímetros mínimos", "value", "[DEMO] 4", "unit", "un")),
                 "notes", "[DEMO] Parâmetros fictícios."));
         s.protocols().addFile(tech, id, 1, stl("perfil-fatiamento-demo.3mf"));
-        s.protocols().homologate(tech, id, 1, "[DEMO] Homologação fictícia para demonstração — não usar como referência.");
+        s.protocols().homologate(tech, id, 1, "[DEMO] Homologação fictícia para demonstração. Não use como referência.");
         s.protocols().newVersion(tech, id);
         s.protocols().updateDraft(tech, id, 2, body(
                 "requirements", Map.of("technology", "FDM", "materials", List.of("PETG")),
@@ -111,10 +111,10 @@ public final class DemoSeeder {
                         Map.of("name", "Perímetros mínimos", "value", "[DEMO] 4", "unit", "un"),
                         Map.of("name", "Ensaio de flexão (carga mínima)", "unit", "N",
                                 "notes", "Pendente de definição pela engenharia clínica da AACD.")),
-                "notes", "[DEMO] Rascunho com parâmetro pendente — não pode ser homologado ainda."));
+                "notes", "[DEMO] Rascunho com parâmetro pendente. Ainda não pode ser homologado."));
 
         Document pending = s.protocols().create(tech, body("code", "PROT-DEMO-ORTESE",
-                "title", "[DEMO] Componente de órtese — parâmetros pendentes",
+                "title", "[DEMO] Componente de órtese com parâmetros pendentes",
                 "description", "[DEMO] Exemplo de protocolo aguardando definição de critérios pelos responsáveis."));
         s.protocols().updateDraft(tech, pending.getObjectId("_id"), 1, body(
                 "requirements", Map.of("materials", List.of()),
@@ -129,10 +129,10 @@ public final class DemoSeeder {
         CurrentUser santoAndre = partnerUser("parceiro.santoandre");
         ObjectId mauaP1 = printerId("Prusa MK4 #1"), mauaP2 = printerId("Prusa MK4 #2"), ender = printerId("Ender 5 Plus");
 
-        ObjectId draft = demand(staff, protocol, "[DEMO] Encaixe de punho — em elaboração", "MEDIA", today.plusDays(30), "PAC-DEMO-0001");
+        ObjectId draft = demand(staff, protocol, "[DEMO] Encaixe de punho (em elaboração)", "MEDIA", today.plusDays(30), "PAC-DEMO-0001");
         s.demands().uploadFile(staff, draft, stl("encaixe-punho.stl"), "encaixe-punho.stl");
 
-        ObjectId done = readyDemand(staff, tech, protocol, "[DEMO] Encaixe de mão adulto — concluído", "ALTA", today.plusDays(3), "PAC-DEMO-0002");
+        ObjectId done = readyDemand(staff, tech, protocol, "[DEMO] Encaixe de mão adulto (concluído)", "ALTA", today.plusDays(3), "PAC-DEMO-0002");
         act(staff, done, DemandAction.ASSIGN, "printerId", ender.toHexString(), "note", "[DEMO] Melhor candidato na recomendação.");
         act(santoAndre, done, DemandAction.ACCEPT);
         act(santoAndre, done, DemandAction.START);
@@ -169,7 +169,7 @@ public final class DemoSeeder {
         Document u = new Document("email", login + DOMAIN).append("name", name).append("passwordHash", s.auth().hash(password))
                 .append("roles", java.util.Arrays.stream(roles).map(Enum::name).sorted().toList())
                 .append("organizationId", null).append("orgManager", false).append("active", true)
-                .append("failedLogins", 0).append("createdAt", new Date());
+                .append("createdAt", new Date());
         s.db().users.insertOne(u);
         return AuthService.toCurrentUser(u);
     }

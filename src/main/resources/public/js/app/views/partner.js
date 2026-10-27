@@ -10,11 +10,11 @@ import { printerTable } from './network.js';
 function accreditationNotice(acc) {
   const last = acc.lastDecision || (acc.decisions || []).slice(-1)[0];
   const messages = {
-    EM_ANALISE: ['info', 'Cadastro em análise', 'A AACD está analisando seu cadastro. Você pode manter impressoras e disponibilidade atualizadas.'],
-    PENDENCIAS: ['warning', 'Há pendências no seu credenciamento', 'Corrija os itens indicados e reenvie para análise na página "Organização e equipe".'],
-    APROVADO: ['success', 'Credenciamento aprovado', 'Sua organização pode receber solicitações de produção.'],
-    REJEITADO: ['danger', 'Credenciamento rejeitado', 'Veja a justificativa abaixo. Em caso de dúvida, fale com a AACD.'],
-    SUSPENSO: ['danger', 'Credenciamento suspenso', 'Novas solicitações não serão enviadas enquanto durar a suspensão.'],
+    EM_ANALISE: ['info', 'Cadastro aguardando aprovação', 'A AACD vai analisar os dados enviados. Enquanto isso, mantenha impressoras, disponibilidade e documentos atualizados. Trabalhos e convites para a equipe são liberados depois da aprovação.'],
+    PENDENCIAS: ['warning', 'Credenciamento com pendências', 'Corrija os itens indicados abaixo e use "Reenviar para análise" em Organização e equipe.'],
+    APROVADO: ['success', 'Credenciamento aprovado', 'Sua organização pode receber solicitações de produção e convidar integrantes para a equipe.'],
+    REJEITADO: ['danger', 'Credenciamento não aprovado', 'Veja a justificativa abaixo. Para pedir uma nova análise, fale com a AACD.'],
+    SUSPENSO: ['danger', 'Credenciamento suspenso', 'Você pode concluir ou devolver os trabalhos já aceitos, mas não recebe novos enquanto durar a suspensão.'],
   };
   const [kind, title, text] = messages[acc.status] || ['info', acc.status, ''];
   return alertBox(kind, title, h('p', { text }),
@@ -27,7 +27,7 @@ export async function dashboard(view) {
   await load(body, () => get('/api/my/dashboard'), (d) => [
     h('p', { class: 'muted', text: d.organization.name }),
     accreditationNotice(d.accreditation),
-    h('div', { class: 'stats' },
+    !['APROVADO', 'SUSPENSO'].includes(d.accreditation.status) ? null : h('div', { class: 'stats' },
       stat(d.jobs.requests, 'Solicitações aguardando sua resposta', '#/trabalhos?view=solicitacoes'),
       stat(d.jobs.assigned, 'Aceitos, a iniciar', '#/trabalhos?view=ativos'),
       stat(d.jobs.inProduction, 'Em produção', '#/trabalhos?view=ativos'),
@@ -66,8 +66,8 @@ export async function jobs(view, ctx) {
         { label: 'Prioridade', render: (d) => badge(d.priority, d.priorityLabel) },
         { label: 'Situação', render: (d) => badge(d.status || 'CANCELADA', d.statusLabel) },
         { label: 'Prazo', render: (d) => [formatDay(d.dueDate), isOverdue(d.dueDate, d.status) ? h('span', { class: 'badge badge-danger', 'data-symbol': '!', text: ' Atrasada' }) : null] },
-        { label: 'Impressora', render: (d) => (d.assignment && d.assignment.printerName) || '—' },
-        { label: 'Atribuído em', render: (d) => d.assignment ? formatDateTime(d.assignment.assignedAt) : '—' }] }),
+        { label: 'Impressora', render: (d) => (d.assignment && d.assignment.printerName) || 'Não definida' },
+        { label: 'Atribuído em', render: (d) => d.assignment ? formatDateTime(d.assignment.assignedAt) : 'Não atribuído' }] }),
     pagination(r, (page) => ctx.navigate('/trabalhos' + query({ view: current, page }))),
   ]);
 }
@@ -172,19 +172,19 @@ export async function organization(view, ctx) {
       h('details', { class: 'section' }, h('summary', { text: 'Histórico de decisões' }),
         table({ caption: 'Decisões', rows: [...(acc.decisions || [])].reverse(), emptyTitle: 'Nenhuma decisão ainda', columns: [
           { label: 'Data', render: (d) => formatDateTime(d.at) }, { label: 'Decisão', render: (d) => d.label },
-          { label: 'Situação', render: (d) => badge(d.to) }, { label: 'Por', render: (d) => d.byName }, { label: 'Justificativa', render: (d) => d.justification || '—' }] }))),
+          { label: 'Situação', render: (d) => badge(d.to) }, { label: 'Por', render: (d) => d.byName }, { label: 'Justificativa', render: (d) => d.justification || 'Sem justificativa' }] }))),
     profile,
     h('section', { class: 'card section' }, h('h2', { text: 'Documentos de credenciamento' }), documentsBox),
     h('section', { class: 'card section' }, h('h2', { text: 'Equipe' }), teamBox));
   drawDocuments(documentsBox, org, ctx);
-  await load(teamBox, () => get('/api/my/team'), (team) => drawTeam(team, ctx));
+  await load(teamBox, () => get('/api/my/team'), (team) => drawTeam(team, ctx, acc.status));
 }
 
 function drawDocuments(box, org, ctx) {
   mount(box,
     h('p', { class: 'muted', text: 'Fichas técnicas, certificados de materiais e outros documentos solicitados pela AACD (PDF ou imagem).' }),
     table({ caption: 'Documentos', rows: org.documents || [], emptyTitle: 'Nenhum documento enviado', columns: [
-      { label: 'Arquivo', render: (d) => fileLink(d.fileId, d.name) }, { label: 'Descrição', render: (d) => d.description || '—' },
+      { label: 'Arquivo', render: (d) => fileLink(d.fileId, d.name) }, { label: 'Descrição', render: (d) => d.description || 'Sem descrição' },
       { label: 'Enviado em', render: (d) => formatDateTime(d.uploadedAt) }] }),
     h('button', { type: 'button', class: 'btn btn-secondary', text: 'Enviar documento', onclick: async () => {
       const r = await formDialog({ title: 'Enviar documento', submitLabel: 'Enviar',
@@ -195,8 +195,9 @@ function drawDocuments(box, org, ctx) {
     } }));
 }
 
-function drawTeam(team, ctx) {
+function drawTeam(team, ctx, accreditationStatus) {
   const manager = ctx.me.orgManager;
+  const canInvite = manager && accreditationStatus === 'APROVADO';
   const invite = async () => {
     const r = await formDialog({ title: 'Convidar integrante', submitLabel: 'Gerar convite',
       intro: 'O integrante terá acesso aos trabalhos e equipamentos da organização.',
@@ -219,9 +220,11 @@ function drawTeam(team, ctx) {
       { label: 'Nome', render: (u) => u.name + (u.orgManager ? ' (gestor)' : '') },
       { label: 'E-mail', render: (u) => u.email },
       { label: 'Situação', render: (u) => !u.active ? badge('INATIVA', 'Inativo') : u.invitePending ? badge('PENDENTE', 'Convite pendente') : badge('OK', 'Ativo') },
-      manager ? { label: 'Ações', render: (u) => u.active && u.id !== ctx.me.id ? h('button', { type: 'button', class: 'btn btn-secondary btn-sm', text: 'Desativar', 'aria-label': 'Desativar ' + u.name, onclick: () => deactivate(u) }) : '—' } : null,
+      manager ? { label: 'Ações', render: (u) => u.active && u.id !== ctx.me.id ? h('button', { type: 'button', class: 'btn btn-secondary btn-sm', text: 'Desativar', 'aria-label': 'Desativar ' + u.name, onclick: () => deactivate(u) }) : 'Nenhuma' } : null,
     ].filter(Boolean) }),
-    manager ? h('p', { class: 'section' }, h('button', { type: 'button', class: 'btn btn-secondary', text: 'Convidar integrante', onclick: invite }))
-      : h('p', { class: 'muted', text: 'Somente o gestor da organização pode convidar ou desativar integrantes.' }),
+    canInvite ? h('p', { class: 'section' }, h('button', { type: 'button', class: 'btn btn-secondary', text: 'Convidar integrante', onclick: invite }))
+      : h('p', { class: 'muted', text: manager
+        ? 'Convites para a equipe ficam disponíveis depois que o credenciamento da organização for aprovado.'
+        : 'Somente o gestor da organização pode convidar ou desativar integrantes.' }),
   ];
 }

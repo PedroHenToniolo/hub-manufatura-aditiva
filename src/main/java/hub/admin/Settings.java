@@ -17,7 +17,7 @@ import static com.mongodb.client.model.Filters.eq;
 
 /**
  * Configurações operacionais (documento único). Os valores padrão são operacionais e ajustáveis;
- * requisitos técnicos de credenciamento começam vazios ("não configurado") — ver SPEC A3.
+ * requisitos técnicos de credenciamento começam vazios ("não configurado"), conforme a SPEC A3.
  */
 public final class Settings {
     public static final List<String> PARTNER_TYPES = List.of("UNIVERSIDADE", "FABLAB", "EMPRESA", "VOLUNTARIO");
@@ -48,7 +48,7 @@ public final class Settings {
                         .append("minPrinters", 1))
                 .append("matching", new Document("weights", new Document("availability", 30).append("deadline", 30)
                         .append("proximity", 25).append("load", 15))
-                        .append("deliveryPoint", new Document("label", "São Paulo (centro) — padrão; ajuste para o endereço de entrega da AACD")
+                        .append("deliveryPoint", new Document("label", "Centro de São Paulo (valor padrão, troque pelo endereço de entrega da AACD)")
                                 .append("lat", -23.5505).append("lng", -46.6333))
                         .append("proximityRadiusKm", 60))
                 .append("uploads", new Document("allowedExtensions", List.of("stl", "3mf", "obj", "gcode", "pdf", "png", "jpg", "jpeg", "txt")));

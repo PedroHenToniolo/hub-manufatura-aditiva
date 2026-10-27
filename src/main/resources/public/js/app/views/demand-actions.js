@@ -86,7 +86,7 @@ function inspectionDialog(demand, action, send) {
     ? `Para aprovar, todos os itens precisam estar conformes e é preciso ao menos uma evidência de inspeção (anexadas neste ciclo: ${evidence}).`
     : 'Registre os itens avaliados e a justificativa. O parceiro verá esta avaliação técnica.';
   return formDialog({
-    title: action.label + ' — ciclo ' + demand.productionCycle, intro, submitLabel: action.label, danger: action.action === 'REJECT',
+    title: `${action.label} (ciclo ${demand.productionCycle})`, intro, submitLabel: action.label, danger: action.action === 'REJECT',
     content: [rows, h('p', {}, h('button', { type: 'button', class: 'btn btn-secondary btn-sm', text: '+ Adicionar item', onclick: () => addRow() })),
       justificationField(true)],
     onSubmit: (data) => {

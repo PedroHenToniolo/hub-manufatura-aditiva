@@ -34,10 +34,13 @@ public abstract class ApiTestBase {
     @BeforeAll
     static void startApp() {
         String mongoUri = System.getenv().getOrDefault("MONGO_URI", "mongodb://127.0.0.1:27017");
-        Config config = Config.from(Map.of(
-                "APP_ENV", "test", "MONGO_URI", mongoUri, "MONGO_DB", "hub_test_" + UUID.randomUUID().toString().substring(0, 8),
-                "PBKDF2_ITERATIONS", "1000", "COOKIE_SECURE", "false", "SEED_DEMO", "true", "DEMO_PASSWORD", PASSWORD,
-                "UPLOAD_MAX_MB", "1", "PUBLIC_ORIGIN", "http://localhost", "AUTH_RATE_LIMIT", "10000"));
+        Config config = Config.from(Map.ofEntries(
+                Map.entry("APP_ENV", "test"), Map.entry("MONGO_URI", mongoUri),
+                Map.entry("MONGO_DB", "hub_test_" + UUID.randomUUID().toString().substring(0, 8)),
+                Map.entry("PBKDF2_ITERATIONS", "1000"), Map.entry("COOKIE_SECURE", "false"),
+                Map.entry("SEED_DEMO", "true"), Map.entry("DEMO_PASSWORD", PASSWORD),
+                Map.entry("UPLOAD_MAX_MB", "1"), Map.entry("PUBLIC_ORIGIN", "http://localhost"),
+                Map.entry("AUTH_RATE_LIMIT", "10000"), Map.entry("REGISTER_RATE_LIMIT", "10000")));
         client = MongoClients.create(config.mongoUri());
         db = new Db(client, config.mongoDb());
         app = App.create(App.Services.wire(config, db)).start(0);

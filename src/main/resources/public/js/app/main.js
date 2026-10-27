@@ -14,18 +14,18 @@ const can = (me, p) => me.permissions.includes(p);
 const isPartner = (me) => me.roles.includes('PARTNER');
 
 const ROUTES = [
-  { path: '/painel', group: 'AACD', title: 'Painel', view: aacd.dashboard, allow: (me) => can(me, 'DASHBOARD_AACD') },
-  { path: '/demandas', group: 'AACD', title: 'Demandas', view: demands.list, allow: (me) => can(me, 'DEMAND_VIEW') },
+  { path: '/painel', group: 'Operação AACD', title: 'Painel', view: aacd.dashboard, allow: (me) => can(me, 'DASHBOARD_AACD') },
+  { path: '/demandas', group: 'Operação AACD', title: 'Demandas', view: demands.list, allow: (me) => can(me, 'DEMAND_VIEW') },
   { path: '/demandas/nova', view: demands.create, allow: (me) => can(me, 'DEMAND_EDIT') },
   { path: '/demandas/:id', view: demandDetail.render, allow: (me) => can(me, 'DEMAND_VIEW') },
   { path: '/demandas/:id/editar', view: demands.edit, allow: (me) => can(me, 'DEMAND_EDIT') },
-  { path: '/producao', group: 'AACD', title: 'Produção e acompanhamento', view: demands.production, allow: (me) => can(me, 'DEMAND_VIEW') },
-  { path: '/qualidade', group: 'AACD', title: 'Qualidade e validação', view: demands.quality, allow: (me) => can(me, 'DEMAND_VIEW') },
-  { path: '/parceiros', group: 'AACD', title: 'Parceiros e credenciamento', view: network.partners, allow: (me) => can(me, 'NETWORK_VIEW') },
-  { path: '/parceiros/:id', view: network.partnerDetail, allow: (me) => can(me, 'NETWORK_VIEW') },
-  { path: '/rede', group: 'AACD', title: 'Inventário da rede', view: network.inventory, allow: (me) => can(me, 'NETWORK_VIEW') },
-  { path: '/protocolos', group: 'AACD', title: 'Protocolos e arquivos', view: protocols.list, allow: (me) => can(me, 'PROTOCOL_VIEW') },
+  { path: '/producao', group: 'Operação AACD', title: 'Produção e acompanhamento', view: demands.production, allow: (me) => can(me, 'DEMAND_VIEW') },
+  { path: '/qualidade', group: 'Operação AACD', title: 'Qualidade e validação', view: demands.quality, allow: (me) => can(me, 'DEMAND_VIEW') },
+  { path: '/protocolos', group: 'Operação AACD', title: 'Protocolos e arquivos', view: protocols.list, allow: (me) => can(me, 'PROTOCOL_VIEW') },
   { path: '/protocolos/:id', view: protocols.detail, allow: (me) => can(me, 'PROTOCOL_VIEW') },
+  { path: '/parceiros', group: 'Rede de parceiros', title: 'Parceiros e credenciamento', view: network.partners, allow: (me) => can(me, 'NETWORK_VIEW') },
+  { path: '/parceiros/:id', view: network.partnerDetail, allow: (me) => can(me, 'NETWORK_VIEW') },
+  { path: '/rede', group: 'Rede de parceiros', title: 'Inventário da rede', view: network.inventory, allow: (me) => can(me, 'NETWORK_VIEW') },
   { path: '/relatorios', group: 'Gestão', title: 'Relatórios operacionais', view: aacd.reports, allow: (me) => can(me, 'REPORTS_VIEW') },
 
   { path: '/parceiro', group: 'Minha organização', title: 'Painel do parceiro', view: partner.dashboard, allow: isPartner },
@@ -60,6 +60,8 @@ function match(path) {
 function homePath() {
   if (can(me, 'DASHBOARD_AACD')) return '/painel';
   if (isPartner(me)) return '/parceiro';
+  // Para o administrador, a tarefa recorrente é aprovar cadastros de parceiros.
+  if (can(me, 'ACCREDITATION_DECIDE')) return '/parceiros?status=EM_ANALISE';
   if (can(me, 'USERS_MANAGE')) return '/admin/usuarios';
   return '/conta';
 }
@@ -104,7 +106,7 @@ async function route() {
     }
   }
   const heading = viewEl.querySelector('h1');
-  document.title = (heading ? heading.textContent + ' — ' : '') + 'Hub de Manufatura Aditiva';
+  document.title = (heading ? heading.textContent + ' | ' : '') + 'Hub de Manufatura Aditiva';
   focusTitle(viewEl);
 }
 

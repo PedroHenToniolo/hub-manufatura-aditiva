@@ -12,7 +12,7 @@ import java.util.Map;
 import java.util.regex.Pattern;
 
 /**
- * Leitura validada do corpo JSON. Cada getter só aceita o tipo esperado — um objeto
+ * Leitura validada do corpo JSON. Cada getter só aceita o tipo esperado: um objeto
  * como {"$ne": null} no lugar de uma string vira erro, nunca chega a uma consulta.
  * Erros são acumulados e lançados juntos em {@link #validate()}.
  */

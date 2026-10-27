@@ -2,7 +2,7 @@
 import { get, post, put, del, upload, query } from '../../api.js';
 import {
   h, mount, load, loading, table, pagination, badge, field, checkboxes, checkedValues, onSubmit, formDialog, confirmDialog,
-  toast, formatDateTime, fileLink, bytes, intOrNull, alertBox, empty, focusTitle,
+  toast, formatDateTime, fileLink, bytes, intOrNull, alertBox, empty, focusTitle, volumeText,
 } from '../../ui.js';
 
 export async function list(view, ctx) {
@@ -54,7 +54,7 @@ function draw(view, ctx, p, catalog) {
   mount(view,
     h('p', { class: 'breadcrumb' }, h('a', { href: '#/protocolos', text: 'Protocolos' }), ' / ', p.code),
     h('div', { class: 'page-header' },
-      h('div', {}, h('h1', { text: `${p.code} — ${p.title}` }), p.description ? h('p', { class: 'muted', text: p.description }) : null),
+      h('div', {}, h('h1', { text: `${p.code}: ${p.title}` }), p.description ? h('p', { class: 'muted', text: p.description }) : null),
       canManage && !hasDraft ? h('button', { type: 'button', class: 'btn', text: 'Criar nova versão', onclick: async () => {
         const u = await post(`/api/protocols/${p.id}/versions`);
         toast('Nova versão em rascunho criada a partir da última.');
@@ -76,7 +76,7 @@ function versionCard(p, v, canManage, catalog, redraw) {
     v.status === 'RETIRADA' ? h('p', { class: 'muted', text: `Retirada por ${v.retiredByName} em ${formatDateTime(v.retiredAt)}. Motivo: ${v.retireJustification}` }) : null,
     editing ? draftForm(p, v, catalog, redraw) : [
       h('p', {}, h('strong', { text: 'Requisitos: ' }),
-        `tecnologia ${req.technology || 'não exigida'}; materiais ${(req.materials || []).join(', ') || 'não exigidos'}; volume mínimo ${req.minVolume ? `${req.minVolume.x}×${req.minVolume.y}×${req.minVolume.z} mm` : 'não exigido'}.`),
+        `tecnologia ${req.technology || 'não exigida'}; materiais ${(req.materials || []).join(', ') || 'não exigidos'}; volume mínimo ${volumeText(req.minVolume, 'não exigido')}.`),
       paramTable(v.parameters || []),
       v.notes ? h('p', { class: 'muted', text: v.notes }) : null,
     ],
@@ -104,7 +104,7 @@ function paramTable(params) {
     { label: 'Parâmetro', render: (x) => x.name },
     { label: 'Valor', render: (x) => x.value ? [x.value, x.unit ? ' ' + x.unit : ''] : h('em', { text: 'Pendente de definição pelos responsáveis' }) },
     { label: 'Situação', render: (x) => badge(x.status) },
-    { label: 'Notas', render: (x) => x.notes || '—' }] });
+    { label: 'Notas', render: (x) => x.notes || 'Nenhuma' }] });
 }
 
 function draftForm(p, v, catalog, redraw) {

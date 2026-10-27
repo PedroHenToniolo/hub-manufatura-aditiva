@@ -2,7 +2,7 @@
 import { get, post, upload } from '../../api.js';
 import {
   h, mount, loading, errorState, alertBox, badge, label, table, formatDay, formatDateTime, bytes, fileLink,
-  field, formDialog, toast, isOverdue, empty, focusTitle,
+  field, formDialog, toast, isOverdue, empty, focusTitle, NOT_INFORMED, volumeText,
 } from '../../ui.js';
 import { runAction } from './demand-actions.js';
 
@@ -20,7 +20,7 @@ function draw(view, ctx, d) {
     h('p', { class: 'breadcrumb' }, aacd ? h('a', { href: '#/demandas', text: 'Demandas' }) : h('a', { href: '#/trabalhos', text: 'Solicitações e trabalhos' }), ' / ', d.code),
     h('div', { class: 'page-header' },
       h('div', {},
-        h('h1', { text: `${d.code} — ${d.title}` }),
+        h('h1', { text: `${d.code}: ${d.title}` }),
         h('p', { class: 'actions' }, badge(d.status || 'CANCELADA', d.statusLabel), badge(d.priority, 'Prioridade ' + (d.priorityLabel || '').toLowerCase()),
           h('span', { text: 'Prazo: ' + formatDay(d.dueDate) }),
           isOverdue(d.dueDate, d.status) ? h('span', { class: 'badge badge-danger', 'data-symbol': '!', text: 'Atrasada' }) : null,
@@ -72,12 +72,12 @@ function requirements(d, aacd) {
       h('dt', { text: 'Quantidade' }), h('dd', { text: String(d.quantity) }),
       h('dt', { text: 'Tecnologia' }), h('dd', { text: r.technology || 'Herdada do protocolo' }),
       h('dt', { text: 'Materiais' }), h('dd', { text: (r.materials || []).join(', ') || 'Herdados do protocolo' }),
-      h('dt', { text: 'Volume mínimo' }), h('dd', { text: v ? `${v.x} × ${v.y} × ${v.z} mm` : '—' }),
+      h('dt', { text: 'Volume mínimo' }), h('dd', { text: volumeText(v, 'Herdado do protocolo') }),
       aacd ? [
-        h('dt', { text: 'Ref. interna do paciente' }), h('dd', { text: d.patientRef || '—' }),
-        h('dt', { text: 'Responsável AACD' }), h('dd', { text: d.responsibleName || '—' }),
-        h('dt', { text: 'Parceiro atual' }), h('dd', { text: d.assignedOrgName || '—' }),
-        h('dt', { text: 'Notas internas' }), h('dd', { text: d.internalNotes || '—' }),
+        h('dt', { text: 'Ref. interna do paciente' }), h('dd', { text: d.patientRef || NOT_INFORMED }),
+        h('dt', { text: 'Responsável AACD' }), h('dd', { text: d.responsibleName || NOT_INFORMED }),
+        h('dt', { text: 'Parceiro atual' }), h('dd', { text: d.assignedOrgName || 'Nenhum' }),
+        h('dt', { text: 'Notas internas' }), h('dd', { text: d.internalNotes || 'Nenhuma' }),
       ] : null));
 }
 
@@ -86,12 +86,12 @@ function protocolSection(d) {
   if (!p) return h('section', { class: 'card' }, h('h2', { text: 'Protocolo técnico' }), empty('Protocolo não selecionado', 'Selecione uma versão homologada ao editar a demanda.'));
   const snap = p.snapshot;
   return h('section', { class: 'card' }, h('h2', { text: 'Protocolo técnico' }),
-    h('p', {}, h('strong', { text: `${p.code} v${p.version}` }), ' — ', p.title || ''),
+    h('p', {}, h('strong', { text: `${p.code} v${p.version}` }), p.title ? ': ' + p.title : ''),
     snap ? [
-      h('p', { class: 'muted', text: `Versão congelada nesta demanda em ${formatDateTime(snap.frozenAt)}. Homologada por ${snap.homologatedByName || '—'}.` }),
+      h('p', { class: 'muted', text: `Versão congelada nesta demanda em ${formatDateTime(snap.frozenAt)}. Homologada por ${snap.homologatedByName || NOT_INFORMED}.` }),
       table({ caption: 'Parâmetros autorizados', rows: snap.parameters || [], emptyTitle: 'Sem parâmetros', columns: [
         { label: 'Parâmetro', render: (x) => x.name },
-        { label: 'Valor', render: (x) => [x.value || '—', x.unit ? ' ' + x.unit : ''] },
+        { label: 'Valor', render: (x) => x.value ? [x.value, x.unit ? ' ' + x.unit : ''] : 'Pendente de definição' },
         { label: 'Situação', render: (x) => badge(x.status) }] }),
       (snap.files || []).length ? [h('h3', { text: 'Arquivos do protocolo' }), h('ul', {}, snap.files.map((f) => h('li', {}, fileLink(f.fileId, f.name), ' ', h('small', { class: 'mono', text: 'sha256 ' + f.sha256.slice(0, 16) + '…' }))))] : null,
     ] : h('p', { class: 'muted', text: 'A versão será congelada quando a demanda for aberta.' }));
@@ -107,16 +107,22 @@ function filesSection(d, ctx, aacd, redraw) {
     aacd ? { label: 'Situação', render: (f) => badge(f.status) } : null,
     { label: 'SHA-256', render: (f) => h('span', { class: 'mono', title: f.sha256, text: f.sha256.slice(0, 16) + '…' }) },
     { label: 'Tamanho', render: (f) => bytes(f.size) },
-    aacd ? { label: 'Envio', render: (f) => `${f.uploadedByName || '—'}, ${formatDateTime(f.uploadedAt)}` } : null,
-    aacd ? { label: 'Homologação', render: (f) => f.status === 'HOMOLOGADO' ? `${f.homologatedByName}, ${formatDateTime(f.homologatedAt)}`
-      : canHomologate && f.status === 'PENDENTE' ? h('button', { type: 'button', class: 'btn btn-sm', text: 'Homologar', onclick: () => homologate(d, f, redraw) }) : '—' } : null,
+    aacd ? { label: 'Envio', render: (f) => `${f.uploadedByName || NOT_INFORMED}, ${formatDateTime(f.uploadedAt)}` } : null,
+    aacd ? { label: 'Homologação', render: (f) => homologationCell(f, canHomologate, () => homologate(d, f, redraw)) } : null,
   ].filter(Boolean);
   return h('section', { class: 'card section' },
     h('div', { class: 'card-header' }, h('h2', { text: aacd ? 'Arquivos de fabricação' : 'Arquivos autorizados para este trabalho' }),
       canUpload ? h('button', { type: 'button', class: 'btn btn-secondary', text: 'Enviar arquivo ou nova versão', onclick: () => uploadFile(d, redraw) }) : null),
-    aacd ? h('p', { class: 'muted', text: 'Enviar um arquivo com o mesmo nome cria uma nova versão; a anterior fica marcada como substituída. Cada versão precisa ser homologada pelo responsável técnico.' })
-      : h('p', { class: 'muted', text: 'Use exatamente estas versões. O hash SHA-256 permite conferir a integridade do arquivo baixado.' }),
-    table({ caption: 'Arquivos', rows, columns, emptyTitle: 'Nenhum arquivo', emptyText: aacd ? 'Envie o arquivo fatiado/homologável desta demanda.' : null }));
+    aacd ? h('p', { class: 'muted', text: 'Um arquivo enviado com o mesmo nome vira nova versão, e a anterior fica marcada como substituída. Cada versão precisa ser homologada pelo responsável técnico.' })
+      : h('p', { class: 'muted', text: 'Use exatamente estas versões. O SHA-256 permite conferir se o arquivo baixado está íntegro.' }),
+    table({ caption: 'Arquivos', rows, columns, emptyTitle: 'Nenhum arquivo enviado', emptyText: aacd ? 'Envie o arquivo fatiado desta demanda para homologação.' : null }));
+}
+
+function homologationCell(f, canHomologate, onHomologate) {
+  if (f.homologatedAt) return `${f.homologatedByName}, ${formatDateTime(f.homologatedAt)}`;
+  if (f.status === 'SUBSTITUIDO') return 'Substituído antes da homologação';
+  return canHomologate ? h('button', { type: 'button', class: 'btn btn-sm', text: 'Homologar', onclick: onHomologate })
+    : 'Aguardando o responsável técnico';
 }
 
 async function uploadFile(d, redraw) {
@@ -179,11 +185,11 @@ function matchingSection(d, redraw) {
 function candidate(r, canAssign, d, redraw) {
   return h('article', { class: 'candidate', 'aria-label': `${r.position}º ${r.organizationName}` },
     h('div', { class: 'candidate-head' },
-      h('h3', {}, `${r.position}º — ${r.organizationName}`, h('small', { text: ` · ${r.printerName} · ${r.city || 'município não informado'}` })),
+      h('h3', {}, `${r.position}º lugar: ${r.organizationName}`, h('small', { text: ` · ${r.printerName} · ${r.city || 'município não informado'}` })),
       h('span', { class: 'score', text: `${r.score} pontos` })),
     h('p', { class: 'muted', text: 'Atende: ' + r.mandatory.join('; ') + '.' }),
     h('ul', { class: 'criteria' }, r.breakdown.map((b) => h('li', {},
-      h('strong', { text: `${b.label} (peso ${b.weight}): ` }), `${Math.round(b.value * 100)}% — ${b.explanation}`,
+      h('strong', { text: `${b.label} (peso ${b.weight}): ` }), `${Math.round(b.value * 100)}%. ${b.explanation}`,
       meter(b.value)))),
     canAssign ? h('div', { class: 'actions' }, h('button', { type: 'button', class: 'btn', text: 'Atribuir a este parceiro',
       onclick: async () => redraw(await assign(d, r)) })) : null);
@@ -218,11 +224,11 @@ function assignmentsSection(d, aacd) {
     table({ caption: 'Atribuições', rows: list, columns: [
       aacd ? { label: 'Parceiro', render: (a) => a.organizationName } : null,
       { label: 'Impressora', render: (a) => a.printerName },
-      aacd ? { label: 'Recomendação', render: (a) => a.recommendation ? `${a.recommendation.position}º de ${a.recommendation.totalCandidates} (${a.recommendation.score} pts)` : '—' } : null,
+      aacd ? { label: 'Recomendação', render: (a) => a.recommendation ? `${a.recommendation.position}º de ${a.recommendation.totalCandidates} (${a.recommendation.score} pontos)` : NOT_INFORMED } : null,
       { label: 'Atribuída por', render: (a) => `${a.assignedByName}, ${formatDateTime(a.assignedAt)}` },
       { label: 'Protocolo e arquivos', render: (a) => `${a.protocol.code} v${a.protocol.version}; ` + (a.files || []).map((f) => `${f.name} v${f.version}`).join(', ') },
       { label: 'Resposta', render: response },
-      { label: 'Encerramento', render: (a) => a.endedAt ? `${label(a.endReason)} em ${formatDateTime(a.endedAt)}` : '—' },
+      { label: 'Encerramento', render: (a) => a.endedAt ? `${label(a.endReason)} em ${formatDateTime(a.endedAt)}` : 'Em andamento' },
     ].filter(Boolean) }));
 }
 
@@ -239,8 +245,8 @@ function productionSection(d, ctx, aacd, redraw) {
       { label: 'Registrado por', render: (r) => `${r.byName}, ${formatDateTime(r.at)}` },
       { label: 'Impressora', render: (r) => r.printerName },
       { label: 'Qtd.', render: (r) => String(r.quantityProduced) },
-      { label: 'Lote', render: (r) => r.materialLot || '—' },
-      { label: 'Observações', render: (r) => r.notes || '—' }] }),
+      { label: 'Lote', render: (r) => r.materialLot || NOT_INFORMED },
+      { label: 'Observações', render: (r) => r.notes || 'Nenhuma' }] }),
     evidenceList(evidence));
 }
 
@@ -255,10 +261,10 @@ function inspectionsSection(d, ctx, redraw) {
     canUpload ? alertBox('info', null, h('p', { text: 'A plataforma registra a decisão do responsável técnico; ela não certifica automaticamente a peça. Anexe as evidências antes de aprovar.' })) : null,
     evidenceList(evidence),
     inspections.length ? inspections.map((i) => h('article', { class: 'candidate' },
-      h('div', { class: 'candidate-head' }, h('h3', { text: `Ciclo ${i.cycle} — ${formatDateTime(i.at)}` }), badge(i.result)),
+      h('div', { class: 'candidate-head' }, h('h3', { text: `Ciclo ${i.cycle}, ${formatDateTime(i.at)}` }), badge(i.result)),
       h('p', {}, h('strong', { text: 'Responsável: ' }), i.inspectorName, ' · ', h('strong', { text: 'Justificativa: ' }), i.justification),
       table({ caption: 'Checklist', rows: i.checklist || [], emptyTitle: 'Sem itens', columns: [
-        { label: 'Item', render: (c) => c.item }, { label: 'Observado', render: (c) => c.observed || '—' }, { label: 'Resultado', render: (c) => badge(c.result) }] }),
+        { label: 'Item', render: (c) => c.item }, { label: 'Observado', render: (c) => c.observed || NOT_INFORMED }, { label: 'Resultado', render: (c) => badge(c.result) }] }),
       (i.files || []).length ? h('p', { class: 'muted', text: 'Arquivos inspecionados: ' + i.files.map((f) => `${f.name} v${f.version}`).join(', ') }) : null))
       : h('p', { class: 'muted', text: 'Nenhuma inspeção registrada ainda.' }));
 }
@@ -266,8 +272,8 @@ function inspectionsSection(d, ctx, redraw) {
 function evidenceList(list) {
   if (!list.length) return null;
   return h('div', { class: 'section' }, h('h3', { text: 'Evidências' }),
-    h('ul', {}, list.map((e) => h('li', {}, fileLink(e.fileId, e.name), ` — ciclo ${e.cycle}, ${e.uploadedByName}, ${formatDateTime(e.uploadedAt)}`,
-      e.description ? ` — ${e.description}` : ''))));
+    h('ul', {}, list.map((e) => h('li', {}, fileLink(e.fileId, e.name), ` (ciclo ${e.cycle}, ${e.uploadedByName}, ${formatDateTime(e.uploadedAt)})`,
+      e.description ? `: ${e.description}` : ''))));
 }
 
 async function evidenceDialog(d, kind, redraw) {

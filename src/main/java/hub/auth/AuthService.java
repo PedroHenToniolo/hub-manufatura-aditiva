@@ -69,12 +69,18 @@ public final class AuthService {
             hasher.verify(password, dummyHash); // mesmo custo de tempo para e-mail inexistente
             valid = false;
         } else {
-            valid = user.getBoolean("active", false) && hasher.verify(password, user.getString("passwordHash"));
+            valid = hasher.verify(password, user.getString("passwordHash"));
         }
         if (!valid) {
             failures.record(failureKey);
             audit.anonymous("LOGIN_FAILED", email, null);
             throw invalidCredentials();
+        }
+        // A situação da conta só é revelada a quem acertou a senha.
+        if (!user.getBoolean("active", false)) {
+            audit.anonymous("LOGIN_DISABLED_ACCOUNT", email, null);
+            throw new ApiException(403, "ACCOUNT_DISABLED",
+                    "Seu acesso está desativado. Fale com o administrador da plataforma ou com o gestor da sua organização.");
         }
         db.users.updateOne(eq("_id", user.getObjectId("_id")), Updates.set("lastLoginAt", new Date()));
         String token = randomToken();
@@ -106,7 +112,7 @@ public final class AuthService {
         audit.anonymous("PASSWORD_RESET_REQUESTED", email, null);
         if (user == null) return;
         String link = issueToken(user.getObjectId("_id"), "RESET", RESET_TOKEN_TTL, null);
-        mailer.send(email, "Redefinição de senha — Hub de Manufatura Aditiva",
+        mailer.send(email, "Redefinição de senha no Hub de Manufatura Aditiva",
                 "Use o link abaixo em até 30 minutos para definir uma nova senha:\n" + link
                         + "\n\nSe você não pediu a redefinição, ignore esta mensagem.");
     }

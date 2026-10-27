@@ -87,7 +87,7 @@ class DemandFlowApiTest extends ApiTestBase {
         String id = openDemand(staff, tech, "Teste de correspondência");
         Response m = staff.get("/api/demands/" + id + "/matches");
         assertEquals(200, m.status(), m.body());
-        assertTrue(m.json().path("note").asText().contains("não é inteligência artificial"));
+        assertTrue(m.json().path("note").asText().contains("Não é inteligência artificial"));
         JsonNode top = m.json().path("ranked").get(0);
         assertEquals(4, top.path("breakdown").size());
         assertTrue(top.path("mandatory").toString().contains("Credenciamento vigente"));

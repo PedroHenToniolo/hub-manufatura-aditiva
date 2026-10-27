@@ -18,7 +18,7 @@ class MatcherTest {
 
     static Candidate candidate(String name) {
         return new Candidate(new ObjectId(), name, "APROVADO", true, 20, 7, -23.66, -46.46, "Mauá", 0,
-                new ObjectId(), name + " — impressora 1", "DISPONIVEL", false, "FDM",
+                new ObjectId(), name + ", impressora 1", "DISPONIVEL", false, "FDM",
                 List.of("PLA", "PETG"), new Volume(220, 220, 250));
     }
 

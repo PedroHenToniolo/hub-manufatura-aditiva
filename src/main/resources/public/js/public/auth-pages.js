@@ -15,9 +15,9 @@ if (login) {
   get('/api/public/catalog').then((c) => {
     if (!c.demoMode) return;
     mount(document.getElementById('demo-hint'), alertBox('warning', 'Ambiente de demonstração com dados fictícios',
-      h('p', {}, 'Use os usuários de demonstração descritos no README (ex.: ', h('code', { text: 'equipe@demo.hub.local' }),
+      h('p', {}, 'Use os usuários de demonstração listados no README, como ', h('code', { text: 'equipe@demo.hub.local' }),
         ', ', h('code', { text: 'tecnico@demo.hub.local' }), ', ', h('code', { text: 'parceiro.maua@demo.hub.local' }),
-        ', ', h('code', { text: 'admin@demo.hub.local' }), ') com a senha definida em DEMO_PASSWORD.')));
+        ' e ', h('code', { text: 'admin@demo.hub.local' }), ', com a senha definida em DEMO_PASSWORD no arquivo .env.')));
   }).catch(() => {});
 }
 

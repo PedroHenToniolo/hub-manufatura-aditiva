@@ -18,7 +18,7 @@ public final class Matcher {
     private Matcher() {}
 
     public record Volume(int x, int y, int z) {
-        /** Cabe se as dimensões ordenadas couberem — a peça pode ser rotacionada. */
+        /** Cabe se as dimensões ordenadas couberem, já que a peça pode ser rotacionada. */
         public boolean fits(Volume required) {
             int[] mine = sorted(), need = required.sorted();
             for (int i = 0; i < 3; i++) if (mine[i] < need[i]) return false;
@@ -31,7 +31,7 @@ public final class Matcher {
             return v;
         }
 
-        @Override public String toString() { return x + "×" + y + "×" + z + " mm"; }
+        @Override public String toString() { return "X " + x + " mm, Y " + y + " mm, Z " + z + " mm"; }
     }
 
     public record GeoPoint(double lat, double lng) {}

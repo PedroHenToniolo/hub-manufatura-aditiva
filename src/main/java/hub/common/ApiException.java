@@ -39,8 +39,11 @@ public class ApiException extends RuntimeException {
         return new ApiException(403, "FORBIDDEN", "Você não tem permissão para esta ação.");
     }
 
+    /** @param what substantivo do recurso ("Demanda", "Arquivo"); a concordância segue a primeira palavra. */
     public static ApiException notFound(String what) {
-        return new ApiException(404, "NOT_FOUND", what + " não encontrado(a).");
+        String first = what.split(" ")[0].toLowerCase();
+        boolean feminine = first.endsWith("a") || first.endsWith("ão");
+        return new ApiException(404, "NOT_FOUND", what + (feminine ? " não encontrada." : " não encontrado."));
     }
 
     public static ApiException conflict(String message) {

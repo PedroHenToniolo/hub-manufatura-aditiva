@@ -23,6 +23,6 @@ export function render(view, ctx) {
       h('dt', { text: 'Nome' }), h('dd', { text: me.name }),
       h('dt', { text: 'E-mail' }), h('dd', { text: me.email }),
       h('dt', { text: 'Perfis' }), h('dd', { text: me.roles.map(label).join(', ') }),
-      h('dt', { text: 'Instituição' }), h('dd', { text: me.organization ? me.organization.name : '—' }))),
+      h('dt', { text: 'Instituição' }), h('dd', { text: me.organization ? me.organization.name : 'Nenhuma' }))),
     h('div', { class: 'section' }, form));
 }

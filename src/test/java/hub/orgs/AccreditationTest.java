@@ -41,11 +41,34 @@ class AccreditationTest {
     }
 
     @Test
-    void staffCannotApproveAndAdminCannotDecide() {
+    void staffCannotApproveButAdminAndTechCan() {
         assertEquals(403, assertThrows(ApiException.class,
                 () -> Accreditation.authorize(APPROVE, EM_ANALISE, STAFF, ORG, true)).status());
-        assertEquals(403, assertThrows(ApiException.class,
-                () -> Accreditation.authorize(REJECT, EM_ANALISE, ADMIN, ORG, true)).status());
+        assertEquals(APROVADO, Accreditation.authorize(APPROVE, EM_ANALISE, ADMIN, ORG, true));
+        assertEquals(REJEITADO, Accreditation.authorize(REJECT, EM_ANALISE, ADMIN, ORG, true));
+    }
+
+    @Test
+    void adminApprovalIsAlsoBlockedByFailedPrecheck() {
+        assertEquals(422, assertThrows(ApiException.class,
+                () -> Accreditation.authorize(APPROVE, EM_ANALISE, ADMIN, ORG, false)).status());
+    }
+
+    @Test
+    void onlyApprovedOrSuspendedOrganizationsWorkOnJobs() {
+        assertTrue(Accreditation.canWorkOnJobs(APROVADO));
+        assertTrue(Accreditation.canWorkOnJobs(SUSPENSO), "suspensa conclui o que já recebeu, mas não recebe novos");
+        assertFalse(Accreditation.canWorkOnJobs(EM_ANALISE));
+        assertFalse(Accreditation.canWorkOnJobs(PENDENCIAS));
+        assertFalse(Accreditation.canWorkOnJobs(REJEITADO));
+    }
+
+    @Test
+    void restrictionMessageTellsThePartnerWhatToDo() {
+        assertTrue(Accreditation.restrictionMessage(EM_ANALISE).contains("aguarda a aprovação"));
+        assertTrue(Accreditation.restrictionMessage(PENDENCIAS).contains("reenvie"));
+        assertTrue(Accreditation.restrictionMessage(REJEITADO).contains("não foi aprovado"));
+        assertTrue(Accreditation.restrictionMessage(SUSPENSO).contains("suspenso"));
     }
 
     @Test

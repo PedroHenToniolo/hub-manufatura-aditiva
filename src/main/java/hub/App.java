@@ -104,7 +104,7 @@ public final class App {
         s.db().users.insertOne(new Document("email", email.toLowerCase()).append("name", "Administrador")
                 .append("passwordHash", s.auth().hash(password)).append("roles", List.of(Role.ADMIN.name()))
                 .append("organizationId", null).append("orgManager", false).append("active", true)
-                .append("failedLogins", 0).append("createdAt", new Date()));
+                .append("createdAt", new Date()));
         LOG.info("Administrador inicial criado para {}.", email);
     }
 

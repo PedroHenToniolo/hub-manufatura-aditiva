@@ -77,7 +77,7 @@ export async function reports(view, ctx) {
     const months = [...new Set(r.createdByMonth.map((m) => m.month).concat(r.completedByMonth.map((m) => m.month)))].sort();
     const count = (list, month) => (list.find((m) => m.month === month) || { count: 0 }).count;
     const inspTotal = r.inspections.APROVADA + r.inspections.RETRABALHO + r.inspections.REPROVADA;
-    const pct = (n) => (inspTotal ? Math.round((n / inspTotal) * 100) + '%' : '—');
+    const pct = (n) => (inspTotal ? Math.round((n / inspTotal) * 100) + '%' : 'Sem inspeções');
     return [
       h('p', { text: `Período: ${formatDay(r.period.from)} a ${formatDay(r.period.to)}` }),
       h('div', { class: 'stats' },
@@ -99,7 +99,7 @@ export async function reports(view, ctx) {
             { label: 'Percentual', render: (k) => pct(r.inspections[k]) }] }))),
       h('section', { class: 'card section' }, h('h2', { text: 'Inspeções por parceiro' }),
         table({ caption: 'Resultados de inspeção por parceiro', rows: r.byPartner, emptyTitle: 'Nenhuma inspeção no período', columns: [
-          { label: 'Parceiro', render: (p) => p.organizationName || '—' },
+          { label: 'Parceiro', render: (p) => p.organizationName || 'Organização removida' },
           { label: 'Aprovadas', render: (p) => String(p.approved) },
           { label: 'Retrabalho', render: (p) => String(p.rework) },
           { label: 'Reprovadas', render: (p) => String(p.rejected) }] })),

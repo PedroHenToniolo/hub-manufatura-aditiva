@@ -15,7 +15,7 @@ public final class Precheck {
     private Precheck() {}
 
     public static final String DISCLAIMER =
-            "Pré-verificação automática — não é aprovação. A decisão cabe ao responsável técnico da AACD.";
+            "Pré-verificação automática: confere os dados, mas não é aprovação. A decisão cabe ao administrador ou ao responsável técnico da AACD.";
 
     public enum Level { OK, AVISO, FALHA }
 
@@ -88,7 +88,7 @@ public final class Precheck {
     private static Item configured(String rule, boolean notConfigured, List<PrinterInfo> printers,
                                    Predicate<PrinterInfo> meets, String expectation) {
         if (notConfigured) {
-            return new Item(rule, Level.AVISO, "Requisito não configurado pela AACD — exige análise manual.");
+            return new Item(rule, Level.AVISO, "Requisito não configurado pela AACD. Este item será analisado manualmente.");
         }
         List<String> failing = printers.stream().filter(meets.negate()).map(PrinterInfo::name).toList();
         if (failing.size() == printers.size()) {

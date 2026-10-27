@@ -71,17 +71,17 @@ public final class HttpSetup {
 
         app.exception(ApiException.class, (e, ctx) -> error(ctx, e.status(), e.code(), e.getMessage(), e.fields()));
         app.exception(MongoWriteException.class, (e, ctx) -> {
-            if (e.getError().getCode() == 11000) error(ctx, 409, "CONFLICT", "Registro duplicado.", Map.of());
+            if (e.getError().getCode() == 11000) error(ctx, 409, "CONFLICT", "Já existe um registro com esses dados.", Map.of());
             else unexpected(ctx, e);
         });
         app.exception(HttpResponseException.class, (e, ctx) -> {
-            String message = e.getStatus() == 413 ? "Arquivo ou requisição maior que o limite permitido." : e.getMessage();
+            String message = e.getStatus() == 413 ? "O arquivo ou os dados enviados passam do limite permitido." : e.getMessage();
             error(ctx, e.getStatus(), "HTTP_" + e.getStatus(), message, Map.of());
         });
         app.exception(Exception.class, (e, ctx) -> unexpected(ctx, e));
         app.error(404, ctx -> {
             if (ctx.path().startsWith("/api/") && ctx.result() == null) {
-                error(ctx, 404, "NOT_FOUND", "Recurso não encontrado.", Map.of());
+                error(ctx, 404, "NOT_FOUND", "Endereço da API não encontrado.", Map.of());
             }
         });
     }
@@ -108,11 +108,11 @@ public final class HttpSetup {
     /** Cabeçalho próprio (não enviável por outro site sem CORS) + Origin, quando presente, igual ao da aplicação. */
     private static void checkCsrf(Context ctx, String publicOrigin) {
         if (!CSRF_VALUE.equals(ctx.header(CSRF_HEADER))) {
-            throw new ApiException(403, "CSRF", "Requisição recusada: cabeçalho de proteção ausente.");
+            throw new ApiException(403, "CSRF", "Requisição recusada por segurança. Recarregue a página e tente de novo.");
         }
         String origin = ctx.header("Origin");
         if (origin != null && !origin.equals(publicOrigin) && !origin.equals(ctx.scheme() + "://" + ctx.host())) {
-            throw new ApiException(403, "CSRF", "Requisição recusada: origem não permitida.");
+            throw new ApiException(403, "CSRF", "Requisição recusada: ela veio de um endereço diferente do da plataforma.");
         }
     }
 
@@ -127,6 +127,7 @@ public final class HttpSetup {
 
     private static void unexpected(Context ctx, Exception e) {
         LOG.error("Erro inesperado req={} {} {}", RequestContext.requestId(), ctx.method(), ctx.path(), e);
-        error(ctx, 500, "INTERNAL", "Erro inesperado. Informe o código " + RequestContext.requestId() + " ao suporte.", Map.of());
+        error(ctx, 500, "INTERNAL", "Ocorreu um erro no servidor. Tente de novo; se continuar, informe o código "
+                + RequestContext.requestId() + " ao administrador da plataforma.", Map.of());
     }
 }

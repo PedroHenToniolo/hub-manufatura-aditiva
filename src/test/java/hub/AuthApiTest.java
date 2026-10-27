@@ -1,7 +1,9 @@
 package hub;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -104,6 +106,22 @@ class AuthApiTest extends ApiTestBase {
         assertEquals(204, s.post("/api/auth/password/change", Map.of("currentPassword", PASSWORD, "newPassword", "Nova-Senha-2026")).status());
         assertEquals(200, s.get("/api/auth/me").status(), "a sessão que trocou a senha continua");
         assertEquals(401, otherDevice.get("/api/auth/me").status(), "as demais sessões são encerradas");
+    }
+
+    @Test
+    void deactivatedAccountGetsAClearMessageOnlyAfterTheRightPassword() {
+        Session admin = login("admin");
+        JsonNode target = admin.get("/api/admin/users?q=voluntario.sbc").json().path("items").get(0);
+        Response off = admin.put("/api/admin/users/" + target.path("id").asText(), Map.of("name", target.path("name").asText(),
+                "roles", List.of("PARTNER"), "organizationId", target.path("organizationId").asText(), "orgManager", true, "active", false));
+        assertEquals(200, off.status(), off.body());
+
+        Response wrong = new Session().post("/api/auth/login", Map.of("email", demo("voluntario.sbc"), "password", "errada-123456"));
+        assertEquals(401, wrong.status(), "senha errada não revela a situação da conta");
+        Response right = new Session().post("/api/auth/login", Map.of("email", demo("voluntario.sbc"), "password", PASSWORD));
+        assertEquals(403, right.status());
+        assertEquals("ACCOUNT_DISABLED", right.json().path("error").path("code").asText());
+        assertTrue(right.error().contains("desativado"), right.error());
     }
 
     @Test

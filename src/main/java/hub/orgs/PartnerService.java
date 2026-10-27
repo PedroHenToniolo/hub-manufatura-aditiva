@@ -79,7 +79,7 @@ public final class PartnerService {
             db.users.insertOne(new Document("_id", userId).append("email", email).append("name", contactName)
                     .append("passwordHash", auth.hash(password)).append("roles", List.of(Role.PARTNER.name()))
                     .append("organizationId", orgId).append("orgManager", true).append("active", true)
-                    .append("failedLogins", 0).append("createdAt", now));
+                    .append("createdAt", now));
         } catch (MongoWriteException e) {
             db.organizations.deleteOne(eq("_id", orgId));
             throw ApiException.conflict("Já existe um cadastro com este e-mail.");
@@ -212,6 +212,7 @@ public final class PartnerService {
     public Document addTeamMember(CurrentUser user, Body b) {
         Document org = requireOwnOrg(user);
         requireManager(user);
+        PartnerGate.requireApproved(db, user);
         String name = b.text("name", 2, 120);
         String email = b.email("email", true);
         b.validate();
@@ -220,7 +221,7 @@ public final class PartnerService {
             db.users.insertOne(new Document("_id", id).append("email", email).append("name", name)
                     .append("passwordHash", null).append("roles", List.of(Role.PARTNER.name()))
                     .append("organizationId", org.getObjectId("_id")).append("orgManager", false)
-                    .append("active", true).append("failedLogins", 0).append("createdAt", new Date()));
+                    .append("active", true).append("createdAt", new Date()));
         } catch (MongoWriteException e) {
             throw ApiException.conflict("Este e-mail já está cadastrado na plataforma.");
         }

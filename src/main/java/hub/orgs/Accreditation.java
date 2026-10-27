@@ -46,6 +46,22 @@ public final class Accreditation {
         public boolean requiresJustification() { return permission != null; }
     }
 
+    /** Suspensa não recebe trabalho novo, mas conclui ou devolve o que já aceitou. */
+    public static boolean canWorkOnJobs(Status status) {
+        return status == APROVADO || status == SUSPENSO;
+    }
+
+    /** O que o parceiro vê ao tentar usar uma área que depende de credenciamento aprovado. */
+    public static String restrictionMessage(Status status) {
+        return switch (status) {
+            case EM_ANALISE -> "Seu cadastro aguarda a aprovação da AACD. Trabalhos e convites para a equipe ficam disponíveis depois que o credenciamento for aprovado.";
+            case PENDENCIAS -> "Seu credenciamento tem pendências. Corrija os itens indicados em Organização e equipe e reenvie para análise.";
+            case REJEITADO -> "O credenciamento da sua organização não foi aprovado. Veja a justificativa em Organização e equipe ou fale com a AACD.";
+            case SUSPENSO -> "O credenciamento da sua organização está suspenso. Você pode concluir ou devolver trabalhos já aceitos, mas não recebe novos nem pode convidar integrantes.";
+            case APROVADO -> "";
+        };
+    }
+
     public static Status authorize(Action action, Status current, CurrentUser user, ObjectId orgId, boolean precheckPassed) {
         boolean allowed = action.permission == null ? user.isPartnerOf(orgId) : action.permission.allows(user);
         if (!allowed) throw ApiException.forbidden();
