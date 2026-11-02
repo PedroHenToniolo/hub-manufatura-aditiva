@@ -45,18 +45,19 @@ O limitador de tentativas, o contador de falhas e o cache de configurações fic
 
 ## Publicar no Vercel (demonstração)
 
-O Vercel roda a aplicação a partir do `Dockerfile` da raiz, pelo [Container Runtime](https://vercel.com/docs/functions/runtimes/container), que está em Beta e existe no plano gratuito. O MongoDB fica fora do Vercel, no MongoDB Atlas. Esta é uma publicação de **demonstração com dados fictícios**; para uso real vale a lista de verificação acima. O primeiro build no Vercel é também o primeiro teste do `Dockerfile`.
+O Vercel roda a aplicação a partir do `Dockerfile` da raiz, pelo [Container Runtime](https://vercel.com/docs/functions/runtimes/container), que está em Beta e existe no plano gratuito. O MongoDB fica fora do Vercel, no MongoDB Atlas. Esta é uma publicação de **demonstração com dados fictícios**; para uso real vale a lista de verificação acima. Publicada assim em 02/11/2026: <https://hub-manufatura-aditiva.vercel.app>.
 
 ### 1. Banco no MongoDB Atlas
 
-1. Crie uma conta no MongoDB Atlas e um cluster gratuito (M0). Escolha a AWS na região N. Virginia (`us-east-1`), perto de onde o Vercel executa por padrão (`iad1`). Uma região distante deixa cada requisição mais lenta.
-2. Em **Database Access**, crie um usuário com senha forte e permissão de leitura e escrita.
-3. Em **Network Access**, libere `0.0.0.0/0`. O Vercel não oferece IP fixo para containers, então a proteção do banco passa a ser a senha do usuário. A conexão com o Atlas usa TLS.
-4. Em **Connect**, opção **Drivers**, copie o endereço `mongodb+srv://...` e troque `<db_password>` pela senha do usuário.
+1. Crie uma conta no MongoDB Atlas e, se ela já tiver outros clusters, um **projeto novo** só para o Hub: a liberação de IP do passo 3 vale para o projeto inteiro.
+2. Crie o cluster. A tela vem com um plano pago (M10) marcado: escolha **Free**. Escolha a AWS na região N. Virginia (`us-east-1`), perto de onde o Vercel executa por padrão (`iad1`). Uma região distante deixa cada requisição mais lenta.
+3. Com **Automate security setup** marcado, o Atlas cria um usuário do banco e mostra a senha **uma única vez**: copie e guarde. Sem essa opção, crie o usuário em **Database Access**, com senha forte e permissão de leitura e escrita.
+4. Em **Network Access**, adicione `0.0.0.0/0`. O Vercel não oferece IP fixo para containers, então a proteção do banco passa a ser a senha do usuário. A conexão com o Atlas usa TLS.
+5. Em **Connect**, opção **Drivers**, copie o endereço `mongodb+srv://...`. Ele vem com os marcadores `<db_username>` e `<db_password>`: troque pelos valores reais, sem os sinais `<` e `>`, ou ligue **Show Password** antes de copiar.
 
 ### 2. Projeto no Vercel
 
-1. Entre no Vercel com a conta do GitHub e importe o repositório. Sem outro framework na raiz, o Vercel escolhe o preset **Container** e constrói o `Dockerfile`.
+1. Entre no Vercel com a conta do GitHub e importe o repositório, dando acesso só a ele. Em **Application Preset**, escolha **Container** (o Vercel pode sugerir "Other" por causa do `pom.xml`).
 2. Antes do primeiro deploy, cadastre em **Environment Variables**:
 
 | Variável | Valor |
@@ -73,6 +74,17 @@ O Vercel roda a aplicação a partir do `Dockerfile` da raiz, pelo [Container Ru
 `APP_ENV=prod` e `COOKIE_SECURE=true` já vêm do `Dockerfile`.
 
 3. Faça o deploy. Confira o endereço final em **Settings**, **Domains**. Se for diferente do `PUBLIC_ORIGIN` cadastrado, corrija a variável e use **Redeploy**: com a origem errada, login e formulários são recusados pela verificação de CSRF. Pelo mesmo motivo, só o endereço de produção funciona; endereços de pré-visualização (outros branches) não.
+
+Uma variável alterada só vale depois de um **Redeploy** (**Deployments**, três pontos do deploy mais recente, **Redeploy**). Variáveis sensíveis aparecem vazias ao editar; para trocar o valor, remova a variável e cadastre de novo. Depois do primeiro deploy, cada envio para o branch `main` publica de novo automaticamente.
+
+Erros de inicialização mais comuns, vistos em **Logs**:
+
+| Mensagem no log | Causa |
+|---|---|
+| `bad auth : Authentication failed` | Usuário ou senha errados no `MONGO_URI`, em geral marcadores `<db_username>` ou `<db_password>` não trocados |
+| `Connection strings must start with either 'mongodb://' or 'mongodb+srv://'` | `MONGO_URI` vazio ou com algo antes do endereço (espaço, aspas, `MONGO_URI=`) |
+| `SEED_DEMO=true exige DEMO_PASSWORD válida` | `DEMO_PASSWORD` com menos de 10 caracteres ou sem letras e números/símbolos |
+| `Timed out while waiting for a server` | `0.0.0.0/0` ausente no Network Access do Atlas |
 
 ### 3. Conferir
 

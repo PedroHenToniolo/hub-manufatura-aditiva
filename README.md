@@ -86,6 +86,6 @@ docs/                      especificação, arquitetura, API, operação, rastre
 
 ## Situação
 
-Ver o relatório de entrega em [docs/DELIVERY.md](docs/DELIVERY.md): o que foi implementado, verificado, limitações e pendências. Nada foi publicado em produção.
+Ver o relatório de entrega em [docs/DELIVERY.md](docs/DELIVERY.md): o que foi implementado, verificado, limitações e pendências. Nada foi publicado para uso real.
 
-Para publicar uma demonstração no Vercel com o banco no MongoDB Atlas, siga [docs/OPERATIONS.md](docs/OPERATIONS.md#publicar-no-vercel-demonstração).
+Demonstração com dados fictícios: <https://hub-manufatura-aditiva.vercel.app> (Vercel, com o banco no MongoDB Atlas). Para publicar outra, siga [docs/OPERATIONS.md](docs/OPERATIONS.md#publicar-no-vercel-demonstração).

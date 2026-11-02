@@ -5,7 +5,7 @@
 - **Passo a passo** para publicar uma demonstração no Vercel (Container Runtime, a partir do `Dockerfile`) com o banco no MongoDB Atlas: [OPERATIONS.md](OPERATIONS.md#publicar-no-vercel-demonstração).
 - **`TRUSTED_PROXY=*`**: o Vercel chega à aplicação por endereços internos variáveis e reescreve o `X-Forwarded-For` com o IP do visitante. Sem essa opção, todos os visitantes dividiriam o mesmo limite de tentativas, e cinco senhas erradas bloqueariam a conta para todos. Coberto por testes em `HttpSetupTest`; suíte completa com 139 testes passando.
 - **Limite de envio**: no Vercel, `UPLOAD_MAX_MB=4`, porque a plataforma recusa requisições acima de 4,5 MB.
-- **Não verificado**: o build do `Dockerfile` e a execução no Vercel. Nada foi publicado.
+- **Demonstração publicada** em <https://hub-manufatura-aditiva.vercel.app>: Vercel (plano Hobby, Container Runtime) e banco no MongoDB Atlas (cluster gratuito, AWS `us-east-1`, projeto separado). Conferidos no navegador: build do `Dockerfile`, `/api/health`, página inicial com os dados fictícios recém-criados, verificação de origem no login (resposta 401 para credenciais inexistentes, não 403) e cabeçalhos HSTS e CSP. O login com a senha de demonstração fica para o responsável conferir, porque a senha só ele conhece.
 
 ## Atualização de 27/10/2026: cadastro, aprovação e revisão de textos
 
@@ -51,8 +51,9 @@ Linguagens: Java (backend) e HTML/CSS/JavaScript puro (frontend). Python não fo
 
 ## 3. O que **não** foi verificado ou publicado
 
-- **Publicação**: nada publicado. Antes de publicar é preciso autorização para servidor/domínio, MongoDB com autenticação e HTTPS (lista em [OPERATIONS.md](OPERATIONS.md#implantação)).
-- **Dockerfile** e **CI** (`.github/workflows/ci.yml`): escritos, mas **não executados nesta máquina**, porque o Docker não está instalado. O CI roda no GitHub a cada envio; o resultado deve ser conferido na aba Actions.
+- **Publicação**: só a demonstração no Vercel, com dados fictícios (ver atualização de 02/11/2026). Uso real exige a lista de [OPERATIONS.md](OPERATIONS.md#implantação) e autorização da AACD.
+- **Dockerfile**: build e execução conferidos no Vercel em 02/11/2026; não executado nesta máquina, porque o Docker não está instalado.
+- **CI** (`.github/workflows/ci.yml`): escrito, mas o resultado no GitHub não foi conferido; ver a aba Actions.
 - **Envio de e-mail**: **não implementado**. Recuperação de senha e convites funcionam por link gerado pelo administrador/gestor; em `APP_ENV=dev` as mensagens vão para `data/outbox/`.
 - **Leitor de tela real** e medição automatizada de contraste (axe/Lighthouse) não foram executados; contraste foi calculado a partir dos tokens de cor e a estrutura foi conferida pela árvore de acessibilidade.
 - **Carga e desempenho** sob volume real não foram medidos; há índices para as consultas existentes e paginação limitada a 100.
