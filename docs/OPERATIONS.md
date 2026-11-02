@@ -52,7 +52,7 @@ O Vercel roda a aplicação a partir do `Dockerfile` da raiz, pelo [Container Ru
 
 1. Crie uma conta no MongoDB Atlas e, se ela já tiver outros clusters, um **projeto novo** só para o Hub: a liberação de IP do passo 3 vale para o projeto inteiro.
 2. Crie o cluster. A tela vem com um plano pago (M10) marcado: escolha **Free**. Escolha a AWS na região N. Virginia (`us-east-1`), perto de onde o Vercel executa por padrão (`iad1`). Uma região distante deixa cada requisição mais lenta.
-3. Com **Automate security setup** marcado, o Atlas cria um usuário do banco e mostra a senha **uma única vez**: copie e guarde. Sem essa opção, crie o usuário em **Database Access**, com senha forte e permissão de leitura e escrita.
+3. Com **Automate security setup** marcado, o Atlas cria um usuário do banco e mostra a senha **uma única vez**: copie e guarde. Sem essa opção, crie o usuário em **Database Access**, com senha forte. Nos dois casos, deixe o usuário só com `readWrite` no banco `hub_aacd` (**Edit**, **Specific Privileges**) e sem o papel Atlas admin que o assistente atribui: a aplicação não precisa de mais que isso.
 4. Em **Network Access**, adicione `0.0.0.0/0`. O Vercel não oferece IP fixo para containers, então a proteção do banco passa a ser a senha do usuário. A conexão com o Atlas usa TLS.
 5. Em **Connect**, opção **Drivers**, copie o endereço `mongodb+srv://...`. Ele vem com os marcadores `<db_username>` e `<db_password>`: troque pelos valores reais, sem os sinais `<` e `>`, ou ligue **Show Password** antes de copiar.
 
