@@ -153,4 +153,4 @@ Os prazos acima marcados como "definir" dependem de decisão jurídica e clínic
 
 ## Dados de demonstração
 
-Com `SEED_DEMO=true` e banco vazio, a aplicação cria dados **fictícios** (prefixo `[DEMO]`, campo `demo: true`), com usuários `@demo.hub.local` e senha `DEMO_PASSWORD`. Valores de parâmetros de protocolo nesses dados são fictícios e não são referência clínica. Para recomeçar a demonstração, apague o banco de desenvolvimento e reinicie a aplicação.
+Com `SEED_DEMO=true` e banco vazio, a aplicação cria dados **fictícios** (prefixo `[DEMO]`, campo `demo: true`), com usuários `@demo.hub.local` e senha `DEMO_PASSWORD`. Valores de parâmetros de protocolo nesses dados são fictícios e não são referência clínica. Quando várias instâncias iniciam juntas (como no Vercel), só a que grava a marca `demo-seed` na coleção `settings` cria os dados. Para recomeçar a demonstração, apague o banco de desenvolvimento inteiro e reinicie a aplicação.

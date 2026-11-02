@@ -7,7 +7,8 @@
 - **Tentativas de login**: no site publicado, a 6ª tentativa errada seguida foi bloqueada (429).
 - **RLS**: recurso do PostgreSQL, sem equivalente no MongoDB. O isolamento por organização é feito no servidor e coberto por `AccessControlApiTest`. **Pendente**: o usuário do banco no Atlas tem o papel `atlasAdmin`; o recomendado é `readWrite` só no banco `hub_aacd`.
 - **Criptografia**: TLS na conexão e disco criptografado pelo Atlas. Telefone e nome do contato dos parceiros passam a ser criptografados pela aplicação com AES-256-GCM (ADR-009), com chave em `DATA_ENCRYPTION_KEY` e migração automática dos dados antigos. E-mail e nomes de usuário seguem legíveis, porque são usados no login e nas buscas.
-- **Verificação**: 154 testes passando; no banco local, os 7 campos de contato antigos foram criptografados na inicialização e a tela da rede mostra o contato legível.
+- **Verificação**: 154 testes passando; no banco local, os 7 campos de contato antigos foram criptografados na inicialização e a tela da rede mostra o contato legível. No Atlas, o contato aparece como `enc:v1:...` depois do deploy.
+- **Dados de demonstração duplicados**: no primeiro deploy, duas instâncias do Vercel criaram os dados ao mesmo tempo e ficou uma "AACD, unidade fictícia" a mais, sem usuários. Agora só a instância que grava a marca `demo-seed` cria os dados (`DemoSeederTest` reproduz duas partidas simultâneas; 155 testes passando). A cópia que sobrou no Atlas não é referenciada por nada no sistema e deve ser apagada pelo Data Explorer do Atlas.
 
 ## Atualização de 02/11/2026: preparação para o Vercel
 

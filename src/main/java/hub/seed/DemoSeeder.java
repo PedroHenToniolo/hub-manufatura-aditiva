@@ -1,6 +1,8 @@
 package hub.seed;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.mongodb.ErrorCategory;
+import com.mongodb.MongoWriteException;
 import com.mongodb.client.model.Updates;
 import hub.App;
 import hub.auth.AuthService;
@@ -47,6 +49,10 @@ public final class DemoSeeder {
         if (password == null || PasswordHasher.policyViolation(password) != null) {
             throw new IllegalStateException("SEED_DEMO=true exige DEMO_PASSWORD válida (10+ caracteres, letras e números/símbolos).");
         }
+        if (!claim()) {
+            LOG.info("Outra instância já criou ou está criando os dados de demonstração.");
+            return;
+        }
         LOG.info("Criando dados FICTÍCIOS de demonstração...");
         s.db().organizations.insertOne(new Document("kind", "AACD").append("name", "[DEMO] AACD, unidade fictícia")
                 .append("city", "São Paulo").append("state", "SP").append("createdAt", new Date()));
@@ -86,6 +92,20 @@ public final class DemoSeeder {
         }
         LOG.info("Dados de demonstração criados. Usuários: admin, equipe, tecnico, coordenacao, parceiro.maua, "
                 + "parceiro.santoandre, voluntario.sbc, empresa.diadema, fablab.saocaetano ({}); senha em DEMO_PASSWORD.", DOMAIN);
+    }
+
+    /**
+     * Várias instâncias podem iniciar juntas com o banco vazio (no Vercel, por exemplo). Só a que gravar
+     * esta marca cria os dados; o _id único garante que apenas uma consegue.
+     */
+    private boolean claim() {
+        try {
+            s.db().settings.insertOne(new Document("_id", "demo-seed").append("at", new Date()));
+            return true;
+        } catch (MongoWriteException e) {
+            if (e.getError().getCategory() == ErrorCategory.DUPLICATE_KEY) return false;
+            throw e;
+        }
     }
 
     private ObjectId protocols(CurrentUser tech) {
