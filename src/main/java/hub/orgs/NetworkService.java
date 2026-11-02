@@ -9,6 +9,7 @@ import hub.auth.CurrentUser;
 import hub.auth.Permission;
 import hub.common.ApiException;
 import hub.common.Db;
+import hub.common.FieldCipher;
 import hub.common.Json;
 import hub.common.Page;
 import hub.demands.DemandStatus;
@@ -32,11 +33,13 @@ public final class NetworkService {
     private final Db db;
     private final Settings settings;
     private final Audit audit;
+    private final FieldCipher cipher;
 
-    public NetworkService(Db db, Settings settings, Audit audit) {
+    public NetworkService(Db db, Settings settings, Audit audit, FieldCipher cipher) {
         this.db = db;
         this.settings = settings;
         this.audit = audit;
+        this.cipher = cipher;
     }
 
     public Document listPartners(CurrentUser user, Accreditation.Status status, String q, String city, Page page) {
@@ -69,7 +72,7 @@ public final class NetworkService {
         org.append("completedJobs", db.demands.countDocuments(and(eq("assignedOrgId", orgId), eq("status", "CONCLUIDA"))));
         org.append("allowedActions", allowedActions(user, org));
         org.append("precheckDisclaimer", Precheck.DISCLAIMER);
-        return org;
+        return Contacts.open(cipher, org);
     }
 
     /** Recalcula a pré-verificação com a configuração atual (ex.: após mudar requisitos). */

@@ -150,7 +150,8 @@ public final class AdminService {
         if (changed == 0) throw ApiException.notFound("Instituição");
         db.demands.updateMany(eq("assignedOrgId", id), Updates.set("assignedOrgName", name));
         audit.record(admin, "ORGANIZATION_UPDATED", "organization", id, new Document("name", name));
-        return db.organizations.find(eq("_id", id)).first();
+        // O contato criptografado só é aberto nas telas que o exibem (rede e organização do parceiro).
+        return db.organizations.find(eq("_id", id)).projection(new Document("contact", 0)).first();
     }
 
     private Document userFields(Body b) {

@@ -1,10 +1,16 @@
 package hub;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import org.bson.Document;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+
+import static com.mongodb.client.model.Filters.ne;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -37,6 +43,30 @@ class AuthApiTest extends ApiTestBase {
         }
         Response locked = new Session().post("/api/auth/login", Map.of("email", demo("fablab.saocaetano"), "password", PASSWORD));
         assertEquals(429, locked.status());
+    }
+
+    @Test
+    void passwordsAreStoredOnlyAsSaltedHashes() {
+        List<Document> users = db.users.find(ne("passwordHash", null)).into(new ArrayList<>());
+        assertTrue(users.size() >= 9, "usuários de demonstração com senha: " + users.size());
+        Set<String> hashes = new HashSet<>();
+        for (Document u : users) {
+            String stored = u.getString("passwordHash");
+            assertTrue(stored.startsWith("pbkdf2-sha256$"), u.getString("email"));
+            assertFalse(u.toJson().contains(PASSWORD), "senha em texto puro no documento de " + u.getString("email"));
+            hashes.add(stored);
+        }
+        // Todos usam a mesma senha de demonstração: hashes diferentes provam o sal por usuário.
+        assertEquals(users.size(), hashes.size());
+    }
+
+    @Test
+    void sessionTokenIsStoredOnlyAsHash() {
+        Response r = new Session().post("/api/auth/login", Map.of("email", demo("tecnico"), "password", PASSWORD));
+        String cookie = r.raw().headers().firstValue("Set-Cookie").orElseThrow();
+        String token = cookie.substring(cookie.indexOf('=') + 1, cookie.indexOf(';'));
+        assertTrue(token.length() >= 40);
+        for (Document s : db.sessions.find()) assertFalse(s.toJson().contains(token), "token de sessão em texto puro");
     }
 
     @Test

@@ -10,12 +10,14 @@ import hub.auth.Mailer;
 import hub.auth.PasswordHasher;
 import hub.auth.Role;
 import hub.common.Db;
+import hub.common.FieldCipher;
 import hub.common.Json;
 import hub.demands.DemandService;
 import hub.demands.DemandWorkflow;
 import hub.files.FileAccess;
 import hub.files.FileStore;
 import hub.matching.MatchingService;
+import hub.orgs.Contacts;
 import hub.orgs.NetworkService;
 import hub.orgs.PartnerService;
 import hub.protocols.ProtocolService;
@@ -43,9 +45,10 @@ public final class App {
     public record Services(Config config, Db db, Audit audit, Settings settings, AuthService auth, FileStore files,
                            FileAccess fileAccess, PartnerService partners, NetworkService network,
                            ProtocolService protocols, MatchingService matching, DemandService demands,
-                           DemandWorkflow workflow, ReportService reports, AdminService admin) {
+                           DemandWorkflow workflow, ReportService reports, AdminService admin, FieldCipher cipher) {
 
         public static Services wire(Config config, Db db) {
+            FieldCipher cipher = config.fieldCipher();
             Audit audit = new Audit(db);
             Settings settings = new Settings(db);
             Mailer mailer = new Mailer(config.isDev() ? config.outboxDir() : null);
@@ -56,15 +59,18 @@ public final class App {
             MatchingService matching = new MatchingService(db, settings);
             DemandService demands = new DemandService(db, settings, audit, files, protocols, matching);
             return new Services(config, db, audit, settings, auth, files, new FileAccess(db, files, audit),
-                    new PartnerService(db, settings, audit, auth, files), new NetworkService(db, settings, audit),
+                    new PartnerService(db, settings, audit, auth, files, cipher), new NetworkService(db, settings, audit, cipher),
                     protocols, matching, demands, new DemandWorkflow(db, audit, demands, matching),
-                    new ReportService(db), new AdminService(db, audit, auth));
+                    new ReportService(db), new AdminService(db, audit, auth), cipher);
         }
     }
 
     /** Prepara banco e servidor sem iniciar (os testes usam porta 0). */
     public static Javalin create(Services s) {
         s.db().ensureIndexes();
+        Contacts.verifyKey(s.db(), s.cipher());
+        int sealed = Contacts.sealLegacy(s.db(), s.cipher());
+        if (sealed > 0) LOG.info("{} campo(s) de contato gravados antes da criptografia foram criptografados.", sealed);
         s.settings().get();
         bootstrapAdmin(s);
         if (s.config().seedDemo()) new DemoSeeder(s).seedIfEmpty();

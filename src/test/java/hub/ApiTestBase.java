@@ -26,6 +26,8 @@ import java.util.UUID;
  */
 public abstract class ApiTestBase {
     protected static final String PASSWORD = "Demo-Senha-2026";
+    /** Chave fictícia, só dos testes. */
+    protected static final String DATA_KEY = "dGVzdGVzLWNoYXZlLWZpY3RpY2lhLTMyLWJ5dGVzLSE=";
     protected static MongoClient client;
     protected static Db db;
     protected static Javalin app;
@@ -38,7 +40,7 @@ public abstract class ApiTestBase {
                 Map.entry("APP_ENV", "test"), Map.entry("MONGO_URI", mongoUri),
                 Map.entry("MONGO_DB", "hub_test_" + UUID.randomUUID().toString().substring(0, 8)),
                 Map.entry("PBKDF2_ITERATIONS", "1000"), Map.entry("COOKIE_SECURE", "false"),
-                Map.entry("SEED_DEMO", "true"), Map.entry("DEMO_PASSWORD", PASSWORD),
+                Map.entry("SEED_DEMO", "true"), Map.entry("DEMO_PASSWORD", PASSWORD), Map.entry("DATA_ENCRYPTION_KEY", DATA_KEY),
                 Map.entry("UPLOAD_MAX_MB", "1"), Map.entry("PUBLIC_ORIGIN", "http://localhost"),
                 Map.entry("AUTH_RATE_LIMIT", "10000"), Map.entry("REGISTER_RATE_LIMIT", "10000")));
         client = MongoClients.create(config.mongoUri());

@@ -1,5 +1,7 @@
 package hub;
 
+import hub.common.FieldCipher;
+
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -22,11 +24,26 @@ public record Config(
         String trustedProxy,
         boolean seedDemo,
         String demoPassword,
+        String dataEncryptionKey,
         String bootstrapAdminEmail,
         String bootstrapAdminPassword,
         Path outboxDir) {
 
+    /** Chave pública do .env.example: serve só para desenvolvimento e é recusada em produção. */
+    public static final String EXAMPLE_DATA_KEY = "PguELT7nEjJF4FATZEoGHRB7BXdhC6zHZP4a/CA0g4o=";
+
     public boolean isDev() { return "dev".equals(env); }
+
+    /** Cifra dos dados de contato (ADR-009). Sem chave a aplicação não inicia, para nunca gravar contato legível. */
+    public FieldCipher fieldCipher() {
+        if (dataEncryptionKey == null) {
+            throw new IllegalStateException("Defina DATA_ENCRYPTION_KEY (32 bytes em Base64). Veja docs/OPERATIONS.md.");
+        }
+        if ("prod".equals(env) && EXAMPLE_DATA_KEY.equals(dataEncryptionKey)) {
+            throw new IllegalStateException("A DATA_ENCRYPTION_KEY de exemplo é pública e não pode ser usada em produção.");
+        }
+        return FieldCipher.fromBase64(dataEncryptionKey);
+    }
 
     public static Config load() {
         Map<String, String> values = new HashMap<>(readDotEnv(Path.of(".env")));
@@ -51,6 +68,7 @@ public record Config(
                 blankToNull(v.get("TRUSTED_PROXY")),
                 Boolean.parseBoolean(v.getOrDefault("SEED_DEMO", "false")),
                 v.get("DEMO_PASSWORD"),
+                blankToNull(v.get("DATA_ENCRYPTION_KEY")),
                 v.get("BOOTSTRAP_ADMIN_EMAIL"),
                 v.get("BOOTSTRAP_ADMIN_PASSWORD"),
                 Path.of(v.getOrDefault("OUTBOX_DIR", "data/outbox")));

@@ -1,5 +1,14 @@
 # Relatório de entrega
 
+## Atualização de 02/11/2026: verificação de segurança e contatos criptografados
+
+- **Rotas da API**: novo teste percorre todas as rotas registradas e exige 401 sem sessão, fora 8 rotas públicas explícitas. Ele encontrou 4 rotas que validavam o pedido antes de conferir a sessão (troca de senha, ações da demanda, homologação de arquivo e decisão de credenciamento); corrigidas. No site publicado, rotas protegidas responderam 401 sem login.
+- **Senhas**: hash PBKDF2-SHA256 com sal por usuário, conferido no banco e em teste novo; o token de sessão também é guardado só como hash.
+- **Tentativas de login**: no site publicado, a 6ª tentativa errada seguida foi bloqueada (429).
+- **RLS**: recurso do PostgreSQL, sem equivalente no MongoDB. O isolamento por organização é feito no servidor e coberto por `AccessControlApiTest`. **Pendente**: o usuário do banco no Atlas tem o papel `atlasAdmin`; o recomendado é `readWrite` só no banco `hub_aacd`.
+- **Criptografia**: TLS na conexão e disco criptografado pelo Atlas. Telefone e nome do contato dos parceiros passam a ser criptografados pela aplicação com AES-256-GCM (ADR-009), com chave em `DATA_ENCRYPTION_KEY` e migração automática dos dados antigos. E-mail e nomes de usuário seguem legíveis, porque são usados no login e nas buscas.
+- **Verificação**: 154 testes passando; no banco local, os 7 campos de contato antigos foram criptografados na inicialização e a tela da rede mostra o contato legível.
+
 ## Atualização de 02/11/2026: preparação para o Vercel
 
 - **Passo a passo** para publicar uma demonstração no Vercel (Container Runtime, a partir do `Dockerfile`) com o banco no MongoDB Atlas: [OPERATIONS.md](OPERATIONS.md#publicar-no-vercel-demonstração).

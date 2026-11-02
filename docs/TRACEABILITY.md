@@ -38,11 +38,13 @@ Legenda de verificação: **U** teste unitário, **I** teste de integração HTT
 
 | Requisito | Implementação | Verificação |
 |---|---|---|
+| Rotas da API exigem sessão | `Web.user` em toda rota, conferido antes de validar corpo ou parâmetros; só 8 rotas públicas explícitas | I `everyNonPublicRouteRejectsAnonymousRequests` (percorre todas as rotas registradas), `protectedEndpointsRequireSession` |
 | Autorização no servidor por perfil | `Permission` (matriz), checagens em cada service | U `PermissionTest`; I `AccessControlApiTest` |
 | Por instituição e recurso (parceiro só vê o próprio) | `CurrentUser.isPartnerOf`, `DemandViews.requireVisible/forPartner`, `FileAccess` | I `partnerSeesOnlyItsOwnJobsWithoutPatientReference`, `partnerCannotDownloadFilesOfJobsNotAssignedToIt`, `partnerCannotEditAnotherOrganizationsPrinter`; N visão do parceiro sem `patientRef` |
 | Acúmulo de perfis | `roles[]`; usuário `coordenacao` | U `accumulatedRolesCombinePermissions` |
 | Sem cadastro público de pacientes; nada clínico em páginas públicas | só `patientRef` interno, validação contra formato de CPF; `/public/overview` só agregados | N CPF recusado; D SPEC §4 |
-| Senha com hash apropriado | PBKDF2-HMAC-SHA256 600 000 iterações (ADR-003) | U `PasswordHasherTest` |
+| Senha com hash apropriado | PBKDF2-HMAC-SHA256 600 000 iterações, sal por usuário (ADR-003); token de sessão guardado só como SHA-256 | U `PasswordHasherTest`; I `passwordsAreStoredOnlyAsSaltedHashes`, `sessionTokenIsStoredOnlyAsHash` |
+| Dados de contato criptografados | `contact.name` e `contact.phone` com AES-256-GCM (`FieldCipher`, `Contacts`), chave em `DATA_ENCRYPTION_KEY`, migração dos dados antigos na inicialização (ADR-009) | U `FieldCipherTest`, `ConfigTest`; I `ContactEncryptionApiTest`; N tela do parceiro lê o contato criptografado no banco local |
 | Recuperação com token expirável | `reset_tokens` (SHA-256, TTL, uso único), link com token no fragmento | I `adminIssuedResetLinkWorksOnceAndEnforcesPolicy`, `forgotPasswordNeverRevealsWhetherTheEmailExists` |
 | Proteção contra injeção NoSQL | `Body` só aceita tipos esperados; regex com `Pattern.quote`; ids validados | U `BodyTest.operatorObjectInPlaceOfStringIsRejected`; I `operatorInjectionInLoginIsRejectedAsValidationError`, `invalidIdentifiersAreNotFoundNotServerErrors` |
 | Vulnerabilidades web (CSRF, XSS, clickjacking) | cabeçalho anti-CSRF + `Origin`, cookie SameSite=Strict, CSP sem inline, DOM sem `innerHTML` | I `stateChangingRequestWithoutCsrfHeaderIsRefused`, `securityHeadersArePresentOnApiAndStaticFiles` |

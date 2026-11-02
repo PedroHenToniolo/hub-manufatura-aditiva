@@ -15,6 +15,7 @@ Todas as opções estão em [.env.example](../.env.example). A aplicação lê v
 | `PBKDF2_ITERATIONS` | `600000` | Hashes antigos continuam válidos se o valor mudar |
 | `UPLOAD_MAX_MB` | conforme necessidade | Limite por arquivo |
 | `AUTH_RATE_LIMIT` | `10` | Tentativas de login/recuperação por IP a cada 5 min |
+| `DATA_ENCRYPTION_KEY` | chave própria, gerada com `openssl rand -base64 32` | Criptografa telefone e nome do contato dos parceiros (ADR-009). Obrigatória; a de exemplo é recusada em produção. **Guarde uma cópia fora do servidor**: sem ela, os contatos gravados não podem ser lidos. Não troque a chave de um banco com dados |
 | `TRUSTED_PROXY` | IP do proxy HTTPS, ou `*` no Vercel | Só conexões vindas dele têm o `X-Forwarded-For` aceito (último salto). `*` aceita de qualquer origem e só é seguro onde a plataforma reescreve o cabeçalho |
 
 ## Implantação
@@ -70,6 +71,7 @@ O Vercel roda a aplicação a partir do `Dockerfile` da raiz, pelo [Container Ru
 | `UPLOAD_MAX_MB` | `4`. O Vercel recusa requisições acima de 4,5 MB |
 | `SEED_DEMO` | `true`, para criar os dados fictícios no banco vazio |
 | `DEMO_PASSWORD` | uma senha nova e forte, diferente da do `.env.example` (10+ caracteres, letras e números ou símbolos) |
+| `DATA_ENCRYPTION_KEY` | uma chave nova de 32 bytes em Base64 (`openssl rand -base64 32`), com cópia guardada num gerenciador de senhas |
 
 `APP_ENV=prod` e `COOKIE_SECURE=true` já vêm do `Dockerfile`.
 
@@ -85,6 +87,8 @@ Erros de inicialização mais comuns, vistos em **Logs**:
 | `Connection strings must start with either 'mongodb://' or 'mongodb+srv://'` | `MONGO_URI` vazio ou com algo antes do endereço (espaço, aspas, `MONGO_URI=`) |
 | `SEED_DEMO=true exige DEMO_PASSWORD válida` | `DEMO_PASSWORD` com menos de 10 caracteres ou sem letras e números/símbolos |
 | `Timed out while waiting for a server` | `0.0.0.0/0` ausente no Network Access do Atlas |
+| `Defina DATA_ENCRYPTION_KEY` | Variável ausente |
+| `A DATA_ENCRYPTION_KEY configurada não abre os contatos já gravados` | Chave diferente da usada para criptografar o banco; volte à chave original |
 
 ### 3. Conferir
 

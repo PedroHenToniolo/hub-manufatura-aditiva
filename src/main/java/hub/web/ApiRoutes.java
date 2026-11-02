@@ -93,11 +93,12 @@ public final class ApiRoutes {
             ctx.status(204);
         });
         app.post("/api/auth/password/change", ctx -> {
+            CurrentUser u = user(ctx);
             Body b = body(ctx);
             String current = b.text("currentPassword", 1, 128);
             String next = b.text("newPassword", 1, 128);
             b.validate();
-            s.auth().changePassword(user(ctx), current, next, sessionToken(ctx));
+            s.auth().changePassword(u, current, next, sessionToken(ctx));
             ctx.status(204);
         });
 
@@ -148,16 +149,18 @@ public final class ApiRoutes {
         app.post("/api/demands/{id}/files", ctx -> created(ctx, s.demands().uploadFile(user(ctx), id(ctx, "id", "Demanda"),
                 upload(ctx), formField(ctx, "name", 120))));
         app.post("/api/demands/{id}/files/{fileId}/homologate", ctx -> {
+            CurrentUser u = user(ctx);
             Body b = body(ctx);
             String note = b.optText("note", 1000);
             b.validate();
-            json(ctx, s.demands().homologateFile(user(ctx), id(ctx, "id", "Demanda"), id(ctx, "fileId", "Arquivo"), note));
+            json(ctx, s.demands().homologateFile(u, id(ctx, "id", "Demanda"), id(ctx, "fileId", "Arquivo"), note));
         });
         app.get("/api/demands/{id}/matches", ctx -> json(ctx, s.demands().matches(user(ctx), id(ctx, "id", "Demanda"))));
         app.post("/api/demands/{id}/actions/{action}", ctx -> {
+            CurrentUser u = user(ctx);
             DemandAction action = Arrays.stream(DemandAction.values()).filter(a -> a.name().equals(ctx.pathParam("action")))
                     .findFirst().orElseThrow(() -> ApiException.notFound("Ação"));
-            json(ctx, s.workflow().transition(user(ctx), id(ctx, "id", "Demanda"), action, body(ctx)));
+            json(ctx, s.workflow().transition(u, id(ctx, "id", "Demanda"), action, body(ctx)));
         });
         app.post("/api/demands/{id}/occurrences", ctx -> created(ctx, s.demands().addOccurrence(user(ctx), id(ctx, "id", "Demanda"), body(ctx))));
         app.post("/api/demands/{id}/evidence", ctx -> created(ctx, s.demands().uploadEvidence(user(ctx), id(ctx, "id", "Demanda"),
@@ -171,12 +174,13 @@ public final class ApiRoutes {
         app.get("/api/partners/{id}", ctx -> json(ctx, s.network().partner(user(ctx), id(ctx, "id", "Parceiro"))));
         app.post("/api/partners/{id}/precheck", ctx -> json(ctx, s.network().recheck(user(ctx), id(ctx, "id", "Parceiro"))));
         app.post("/api/partners/{id}/accreditation/{action}", ctx -> {
+            CurrentUser u = user(ctx);
             Accreditation.Action action = Arrays.stream(Accreditation.Action.values())
                     .filter(a -> a.name().equals(ctx.pathParam("action"))).findFirst().orElseThrow(() -> ApiException.notFound("Ação"));
             Body b = body(ctx);
             String justification = b.text("justification", 5, 2000);
             b.validate();
-            json(ctx, s.network().decide(user(ctx), id(ctx, "id", "Parceiro"), action, justification));
+            json(ctx, s.network().decide(u, id(ctx, "id", "Parceiro"), action, justification));
         });
         app.get("/api/network/printers", ctx -> json(ctx, s.network().inventory(user(ctx), query(ctx, "technology"),
                 query(ctx, "material"), query(ctx, "status"), queryEnum(ctx, "accreditation", Accreditation.Status.class),

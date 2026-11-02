@@ -11,6 +11,7 @@ import hub.auth.Role;
 import hub.common.ApiException;
 import hub.common.Body;
 import hub.common.Db;
+import hub.common.FieldCipher;
 import hub.files.FileStore;
 import org.bson.Document;
 import org.bson.conversions.Bson;
@@ -34,13 +35,15 @@ public final class PartnerService {
     private final Audit audit;
     private final AuthService auth;
     private final FileStore files;
+    private final FieldCipher cipher;
 
-    public PartnerService(Db db, Settings settings, Audit audit, AuthService auth, FileStore files) {
+    public PartnerService(Db db, Settings settings, Audit audit, AuthService auth, FileStore files, FieldCipher cipher) {
         this.db = db;
         this.settings = settings;
         this.audit = audit;
         this.auth = auth;
         this.files = files;
+        this.cipher = cipher;
     }
 
     // ---- Cadastro público -------------------------------------------------------------------
@@ -67,7 +70,7 @@ public final class PartnerService {
         ObjectId orgId = new ObjectId();
         Date now = new Date();
         org.append("_id", orgId).append("kind", "PARTNER")
-                .append("contact", new Document("name", contactName).append("email", email).append("phone", phone))
+                .append("contact", Contacts.seal(cipher, contactName, email, phone))
                 .append("availability", availability.append("updatedAt", now))
                 .append("accreditation", new Document("status", Accreditation.Status.EM_ANALISE.name())
                         .append("decisions", List.of()))
@@ -99,16 +102,18 @@ public final class PartnerService {
         Document org = requireOwnOrg(user);
         org.append("printers", db.printers.find(eq("organizationId", org.getObjectId("_id"))).sort(ascending("name")).into(new ArrayList<>()));
         org.append("precheckDisclaimer", Precheck.DISCLAIMER);
-        return org;
+        return Contacts.open(cipher, org);
     }
 
     public Document updateOrganization(CurrentUser user, Body b) {
         Document org = requireOwnOrg(user);
         Document fields = organizationFields(b);
         Body contact = b.child("contact");
-        Document contactDoc = new Document("name", contact.text("name", 2, 120))
-                .append("email", contact.email("email", true)).append("phone", contact.optText("phone", 30));
+        String contactName = contact.text("name", 2, 120);
+        String email = contact.email("email", true);
+        String phone = contact.optText("phone", 30);
         b.validate();
+        Document contactDoc = Contacts.seal(cipher, contactName, email, phone);
         List<Bson> sets = new ArrayList<>();
         fields.forEach((k, v) -> sets.add(Updates.set(k, v)));
         sets.add(Updates.set("contact", contactDoc));
