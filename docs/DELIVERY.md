@@ -1,5 +1,12 @@
 # Relatório de entrega
 
+## Atualização de 02/11/2026: preparação para o Vercel
+
+- **Passo a passo** para publicar uma demonstração no Vercel (Container Runtime, a partir do `Dockerfile`) com o banco no MongoDB Atlas: [OPERATIONS.md](OPERATIONS.md#publicar-no-vercel-demonstração).
+- **`TRUSTED_PROXY=*`**: o Vercel chega à aplicação por endereços internos variáveis e reescreve o `X-Forwarded-For` com o IP do visitante. Sem essa opção, todos os visitantes dividiriam o mesmo limite de tentativas, e cinco senhas erradas bloqueariam a conta para todos. Coberto por testes em `HttpSetupTest`; suíte completa com 139 testes passando.
+- **Limite de envio**: no Vercel, `UPLOAD_MAX_MB=4`, porque a plataforma recusa requisições acima de 4,5 MB.
+- **Não verificado**: o build do `Dockerfile` e a execução no Vercel. Nada foi publicado.
+
 ## Atualização de 27/10/2026: cadastro, aprovação e revisão de textos
 
 - **Regra decidida pelo responsável pelo projeto**: o administrador aprova o credenciamento dos parceiros, junto com o responsável técnico (SPEC A10).

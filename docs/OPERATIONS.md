@@ -15,7 +15,7 @@ Todas as opções estão em [.env.example](../.env.example). A aplicação lê v
 | `PBKDF2_ITERATIONS` | `600000` | Hashes antigos continuam válidos se o valor mudar |
 | `UPLOAD_MAX_MB` | conforme necessidade | Limite por arquivo |
 | `AUTH_RATE_LIMIT` | `10` | Tentativas de login/recuperação por IP a cada 5 min |
-| `TRUSTED_PROXY` | IP do proxy HTTPS | Só conexões vindas dele têm o `X-Forwarded-For` aceito (último salto) |
+| `TRUSTED_PROXY` | IP do proxy HTTPS, ou `*` no Vercel | Só conexões vindas dele têm o `X-Forwarded-For` aceito (último salto). `*` aceita de qualquer origem e só é seguro onde a plataforma reescreve o cabeçalho |
 
 ## Implantação
 
@@ -42,6 +42,50 @@ Atrás do proxy, defina `TRUSTED_PROXY` com o IP dele e configure o proxy para a
 Falhas de login são contadas por (e-mail, IP): 5 falhas em 15 minutos bloqueiam só aquela combinação, sem impedir o dono da conta de entrar de outro lugar e sem revelar se o e-mail existe.
 
 O limitador de tentativas, o contador de falhas e o cache de configurações ficam em memória e valem para **uma instância**. Para várias instâncias, mova-os para um armazenamento compartilhado.
+
+## Publicar no Vercel (demonstração)
+
+O Vercel roda a aplicação a partir do `Dockerfile` da raiz, pelo [Container Runtime](https://vercel.com/docs/functions/runtimes/container), que está em Beta e existe no plano gratuito. O MongoDB fica fora do Vercel, no MongoDB Atlas. Esta é uma publicação de **demonstração com dados fictícios**; para uso real vale a lista de verificação acima. O primeiro build no Vercel é também o primeiro teste do `Dockerfile`.
+
+### 1. Banco no MongoDB Atlas
+
+1. Crie uma conta no MongoDB Atlas e um cluster gratuito (M0). Escolha a AWS na região N. Virginia (`us-east-1`), perto de onde o Vercel executa por padrão (`iad1`). Uma região distante deixa cada requisição mais lenta.
+2. Em **Database Access**, crie um usuário com senha forte e permissão de leitura e escrita.
+3. Em **Network Access**, libere `0.0.0.0/0`. O Vercel não oferece IP fixo para containers, então a proteção do banco passa a ser a senha do usuário. A conexão com o Atlas usa TLS.
+4. Em **Connect**, opção **Drivers**, copie o endereço `mongodb+srv://...` e troque `<db_password>` pela senha do usuário.
+
+### 2. Projeto no Vercel
+
+1. Entre no Vercel com a conta do GitHub e importe o repositório. Sem outro framework na raiz, o Vercel escolhe o preset **Container** e constrói o `Dockerfile`.
+2. Antes do primeiro deploy, cadastre em **Environment Variables**:
+
+| Variável | Valor |
+|---|---|
+| `PORT` | `8080`. Sem ela, o Vercel procura o servidor na porta 80 |
+| `MONGO_URI` | o endereço `mongodb+srv://...` do Atlas |
+| `MONGO_DB` | `hub_aacd` |
+| `PUBLIC_ORIGIN` | `https://<projeto>.vercel.app`, sem barra no final |
+| `TRUSTED_PROXY` | `*`. O Vercel reescreve o `X-Forwarded-For` com o IP do visitante |
+| `UPLOAD_MAX_MB` | `4`. O Vercel recusa requisições acima de 4,5 MB |
+| `SEED_DEMO` | `true`, para criar os dados fictícios no banco vazio |
+| `DEMO_PASSWORD` | uma senha nova e forte, diferente da do `.env.example` (10+ caracteres, letras e números ou símbolos) |
+
+`APP_ENV=prod` e `COOKIE_SECURE=true` já vêm do `Dockerfile`.
+
+3. Faça o deploy. Confira o endereço final em **Settings**, **Domains**. Se for diferente do `PUBLIC_ORIGIN` cadastrado, corrija a variável e use **Redeploy**: com a origem errada, login e formulários são recusados pela verificação de CSRF. Pelo mesmo motivo, só o endereço de produção funciona; endereços de pré-visualização (outros branches) não.
+
+### 3. Conferir
+
+- `https://<projeto>.vercel.app/api/health` responde `{"status":"ok"}`.
+- Entrar com `admin@demo.hub.local` e a `DEMO_PASSWORD` cadastrada.
+- Nos logs do projeto no Vercel, cada requisição da API aparece com `req=<id>`.
+
+### Limitações no Vercel
+
+- Arquivos acima de 4 MB não são aceitos.
+- Depois de 5 minutos sem acesso, a instância é desligada. O acesso seguinte espera a aplicação iniciar e conectar ao Atlas.
+- O limitador de tentativas e o cache de configurações valem por instância. Sob carga, o Vercel pode abrir mais de uma.
+- Qualquer pessoa pode ver o site e se cadastrar como parceiro. Não use dados reais.
 
 ## Observabilidade
 

@@ -38,7 +38,7 @@ public final class HttpSetup {
     private HttpSetup() {}
 
     /**
-     * @param trustedProxy IP do proxy reverso; só dele aceitamos X-Forwarded-For (null = sem proxy)
+     * @param trustedProxy IP do proxy reverso; só dele aceitamos X-Forwarded-For (null = sem proxy, "*" = qualquer)
      * @param hsts envia Strict-Transport-Security (quando servido por HTTPS)
      */
     public static void install(Javalin app, AuthService auth, String publicOrigin, String trustedProxy, boolean hsts) {
@@ -86,9 +86,13 @@ public final class HttpSetup {
         });
     }
 
-    /** IP do cliente: o último salto de X-Forwarded-For quando a conexão vem do proxy confiável. */
+    /**
+     * IP do cliente: o último salto de X-Forwarded-For quando a conexão vem do proxy confiável.
+     * "*" confia em qualquer origem da conexão: só para plataformas que reescrevem o cabeçalho (Vercel).
+     */
     static String clientIp(String remoteAddr, String forwardedFor, String trustedProxy) {
-        if (trustedProxy == null || !trustedProxy.equals(remoteAddr) || forwardedFor == null || forwardedFor.isBlank()) {
+        boolean fromProxy = "*".equals(trustedProxy) || (trustedProxy != null && trustedProxy.equals(remoteAddr));
+        if (!fromProxy || forwardedFor == null || forwardedFor.isBlank()) {
             return remoteAddr;
         }
         String[] hops = forwardedFor.split(",");

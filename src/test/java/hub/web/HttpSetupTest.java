@@ -21,4 +21,17 @@ class HttpSetupTest {
         // O cliente pode forjar o início da lista; o último salto foi adicionado pelo proxy.
         assertEquals("198.51.100.7", HttpSetup.clientIp("10.0.0.1", "6.6.6.6, 198.51.100.7", "10.0.0.1"));
     }
+
+    @Test
+    void wildcardTrustsForwardedForFromAnyAddress() {
+        // Plataformas como o Vercel reescrevem o X-Forwarded-For e chegam por endereços internos variáveis.
+        assertEquals("198.51.100.7", HttpSetup.clientIp("169.254.3.10", "198.51.100.7", "*"));
+        assertEquals("198.51.100.7", HttpSetup.clientIp("169.254.9.20", "6.6.6.6, 198.51.100.7", "*"));
+    }
+
+    @Test
+    void wildcardFallsBackToConnectionAddressWithoutHeader() {
+        assertEquals("169.254.3.10", HttpSetup.clientIp("169.254.3.10", null, "*"));
+        assertEquals("169.254.3.10", HttpSetup.clientIp("169.254.3.10", " ", "*"));
+    }
 }

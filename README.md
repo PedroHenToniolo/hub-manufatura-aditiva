@@ -87,3 +87,5 @@ docs/                      especificação, arquitetura, API, operação, rastre
 ## Situação
 
 Ver o relatório de entrega em [docs/DELIVERY.md](docs/DELIVERY.md): o que foi implementado, verificado, limitações e pendências. Nada foi publicado em produção.
+
+Para publicar uma demonstração no Vercel com o banco no MongoDB Atlas, siga [docs/OPERATIONS.md](docs/OPERATIONS.md#publicar-no-vercel-demonstração).
