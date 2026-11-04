@@ -35,7 +35,7 @@ async function listView(view, ctx, { title, intro, basePath, fixed = {}, columns
   ]);
 }
 
-const code = { label: 'Código', render: (d) => h('a', { href: '#/demandas/' + d.id, text: d.code }) };
+const code = { label: 'Código', render: (d) => h('a', { class: 'nowrap', href: '#/demandas/' + d.id, text: d.code }) };
 const titleCol = { label: 'Título', render: (d) => d.title };
 const status = { label: 'Situação', render: (d) => badge(d.status, d.statusLabel) };
 const priority = { label: 'Prioridade', render: (d) => badge(d.priority, d.priorityLabel) };

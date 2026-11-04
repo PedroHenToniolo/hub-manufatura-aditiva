@@ -48,7 +48,7 @@ public final class Body {
             errorIfAbsent(field, "Campo obrigatório.");
             return null;
         }
-        if (v.length() < min) return error(field, "Informe ao menos " + min + " caractere(s).");
+        if (v.length() < min) return error(field, "Informe ao menos " + Plural.of(min, "caractere", "caracteres") + ".");
         return v;
     }
 

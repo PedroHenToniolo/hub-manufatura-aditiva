@@ -68,6 +68,11 @@ export function volumeText(v, empty = NOT_INFORMED) {
   return v ? `X ${v.x} mm, Y ${v.y} mm, Z ${v.z} mm` : empty;
 }
 
+// Concordância de número: plural(1, 'registro', 'registros') → "1 registro".
+export function plural(count, one, many) {
+  return `${count} ${count === 1 ? one : many}`;
+}
+
 export function bytes(n) {
   if (n == null) return NOT_INFORMED;
   if (n < 1024) return n + ' B';
@@ -185,10 +190,10 @@ export function table({ caption, columns, rows, emptyTitle = 'Nada encontrado', 
 
 export function pagination(result, onPage) {
   if (!result || result.pages <= 1) {
-    return h('p', { class: 'pagination muted', text: `${result ? result.total : 0} registro(s)` });
+    return h('p', { class: 'pagination muted', text: plural(result ? result.total : 0, 'registro', 'registros') });
   }
   return h('nav', { class: 'pagination', 'aria-label': 'Paginação' },
-    h('span', { text: `Página ${result.page} de ${result.pages}, ${result.total} registro(s)` }),
+    h('span', { text: `Página ${result.page} de ${result.pages}, ${plural(result.total, 'registro', 'registros')}` }),
     h('span', { class: 'actions' },
       h('button', { class: 'btn btn-secondary btn-sm', type: 'button', disabled: result.page <= 1, onclick: () => onPage(result.page - 1), text: '← Anterior' }),
       h('button', { class: 'btn btn-secondary btn-sm', type: 'button', disabled: result.page >= result.pages, onclick: () => onPage(result.page + 1), text: 'Próxima →' })));

@@ -2,7 +2,7 @@
 import { get, post, query } from '../../api.js';
 import {
   h, mount, load, loading, table, pagination, badge, label, field, onSubmit, formDialog, toast, formatDateTime, fileLink, focusTitle,
-  NOT_INFORMED, volumeText,
+  NOT_INFORMED, volumeText, plural,
 } from '../../ui.js';
 
 const STATUSES = ['EM_ANALISE', 'PENDENCIAS', 'APROVADO', 'REJEITADO', 'SUSPENSO'];
@@ -19,7 +19,7 @@ export async function partners(view, ctx) {
   const shortcut = (status, text) => h('a', { class: 'btn btn-sm ' + ((q.get('status') || '') === status ? '' : 'btn-secondary'),
     href: '#/parceiros' + query({ status }), 'aria-current': (q.get('status') || '') === status ? 'page' : null, text });
   mount(view, h('h1', { text: 'Parceiros e credenciamento' }),
-    h('p', { class: 'muted', text: 'A pré-verificação automática confere dados e requisitos configurados, mas não aprova o cadastro. A equipe AACD pode registrar pendências. Aprovar, rejeitar e suspender cabe ao administrador ou ao responsável técnico.' }),
+    h('p', { class: 'muted', text: 'A pré-verificação automática confere os dados e os requisitos da AACD, mas não aprova o cadastro. A equipe AACD pode registrar pendências. Aprovar, rejeitar e suspender cabe ao administrador ou ao responsável técnico.' }),
     h('nav', { class: 'actions section', 'aria-label': 'Atalhos de credenciamento' },
       shortcut('EM_ANALISE', 'Aguardando aprovação'), shortcut('PENDENCIAS', 'Com pendências'), shortcut('', 'Todos')),
     filters, results);
@@ -74,7 +74,7 @@ function drawPartner(view, ctx, p) {
           ctx.me.permissions.includes('ACCREDITATION_PENDENCY') ? h('button', { type: 'button', class: 'btn btn-secondary btn-sm', text: 'Recalcular', onclick: recheck }) : null),
         h('p', { class: 'muted', text: p.precheckDisclaimer }),
         acc.precheck ? [h('p', { class: 'muted', text: 'Calculada em ' + formatDateTime(acc.precheck.at) }),
-          h('ul', {}, acc.precheck.items.map((i) => h('li', {}, badge(i.level), ' ', h('strong', { text: i.rule + ': ' }), i.message)))] : h('p', { text: 'Ainda não calculada.' })),
+          h('ul', { class: 'checklist' }, acc.precheck.items.map((i) => h('li', {}, badge(i.level), ' ', h('strong', { text: i.rule + ': ' }), i.message)))] : h('p', { text: 'Ainda não calculada.' })),
       h('section', { class: 'card' }, h('h2', { text: 'Dados da organização' }),
         h('dl', { class: 'dl' },
           h('dt', { text: 'Responsável' }), h('dd', { text: (p.contact && p.contact.name) || NOT_INFORMED }),
@@ -83,7 +83,7 @@ function drawPartner(view, ctx, p) {
           h('dt', { text: 'Descrição' }), h('dd', { text: p.description || 'Sem descrição' }),
           h('dt', { text: 'Localização' }), h('dd', { text: p.location ? `${p.location.lat.toFixed(4)}, ${p.location.lng.toFixed(4)} (${p.location.source === 'INFORMADA' ? 'informada' : 'centro do município'})` : NOT_INFORMED }),
           h('dt', { text: 'Disponibilidade' }), h('dd', { text: availabilityText(p.availability) }),
-          h('dt', { text: 'Trabalhos' }), h('dd', { text: `${p.activeJobs} ativo(s), ${p.completedJobs} concluído(s)` }),
+          h('dt', { text: 'Trabalhos' }), h('dd', { text: `${plural(p.activeJobs, 'ativo', 'ativos')}, ${plural(p.completedJobs, 'concluído', 'concluídos')}` }),
           h('dt', { text: 'Equipe' }), h('dd', { text: p.team.map((u) => u.name + (u.orgManager ? ' (gestor)' : '') + (u.active ? '' : ' (inativo)')).join(', ') })))),
     h('section', { class: 'card section' }, h('h2', { text: 'Impressoras e materiais' }), printerTable(p.printers)),
     h('section', { class: 'card section' }, h('h2', { text: 'Documentação enviada' }),
@@ -104,7 +104,7 @@ function cityText(city, state) {
 function availabilityText(a) {
   if (!a) return NOT_INFORMED;
   const hours = a.weeklyHours != null ? `${a.weeklyHours} h por semana` : 'horas por semana não informadas';
-  const lead = a.leadTimeDays != null ? `prazo típico de ${a.leadTimeDays} dia(s)` : 'prazo típico não informado';
+  const lead = a.leadTimeDays != null ? `prazo típico de ${plural(a.leadTimeDays, 'dia', 'dias')}` : 'prazo típico não informado';
   return `${a.accepting ? 'Aceitando trabalhos' : 'Pausado'}, ${hours}, ${lead}`;
 }
 

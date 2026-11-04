@@ -112,7 +112,7 @@ function render(catalog) {
       h('section', { class: 'card' },
         h('h2', { text: 'Resultado da pré-verificação automática' }),
         h('p', { class: 'muted', text: precheck.disclaimer }),
-        h('ul', {}, precheck.items.map((i) => h('li', {}, badge(i.level), ' ', h('strong', { text: i.rule + ': ' }), i.message)))),
+        h('ul', { class: 'checklist' }, precheck.items.map((i) => h('li', {}, badge(i.level), ' ', h('strong', { text: i.rule + ': ' }), i.message)))),
       h('p', {}, h('a', { class: 'btn', href: '/entrar.html', text: 'Entrar na plataforma' })));
     heading.focus();
   }

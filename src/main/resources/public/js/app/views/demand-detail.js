@@ -167,7 +167,7 @@ function matchingSection(d, redraw) {
         alertBox('info', null, h('p', { text: m.note })),
         h('p', { class: 'muted', text: `Critérios obrigatórios: tecnologia ${c.technology || 'qualquer'}; materiais ${(c.materials || []).join(', ') || 'quaisquer'}; volume mínimo ${c.minVolume || 'não exigido'}. Ponto de entrega: ${m.deliveryPoint}. Pesos: disponibilidade ${m.weights.availability}, prazo ${m.weights.deadline}, proximidade ${m.weights.proximity}, carga ${m.weights.load}.` }),
         m.ranked.length ? m.ranked.map((r) => candidate(r, canAssign, d, redraw))
-          : alertBox('warning', 'Nenhum candidato compatível', h('p', { text: 'Nenhuma impressora atende a todos os critérios obrigatórios agora. Veja os motivos abaixo, revise os requisitos ou aguarde capacidade liberar.' })),
+          : alertBox('warning', 'Nenhum candidato compatível', h('p', { text: 'Nenhuma impressora atende a todos os critérios obrigatórios agora. Veja os motivos abaixo, revise os requisitos ou aguarde até uma impressora compatível ficar livre.' })),
         h('details', { class: 'section' },
           h('summary', { text: `Não elegíveis (${m.excludedTotal})` }),
           table({ caption: 'Candidatos excluídos', rows: m.excluded, emptyTitle: 'Nenhum excluído', columns: [

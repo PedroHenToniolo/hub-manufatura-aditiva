@@ -15,16 +15,16 @@ if (login) {
   get('/api/public/catalog').then((c) => {
     if (!c.demoMode) return;
     mount(document.getElementById('demo-hint'), alertBox('warning', 'Ambiente de demonstração com dados fictícios',
-      h('p', {}, 'Use os usuários de demonstração listados no README, como ', h('code', { text: 'equipe@demo.hub.local' }),
+      h('p', {}, 'Entre com um dos usuários de demonstração, como ', h('code', { text: 'equipe@demo.hub.local' }),
         ', ', h('code', { text: 'tecnico@demo.hub.local' }), ', ', h('code', { text: 'parceiro.maua@demo.hub.local' }),
-        ' e ', h('code', { text: 'admin@demo.hub.local' }), ', com a senha definida em DEMO_PASSWORD no arquivo .env.')));
+        ' ou ', h('code', { text: 'admin@demo.hub.local' }), '. A senha é informada pela equipe do projeto.')));
   }).catch(() => {});
 }
 
 if (forgot) {
   onSubmit(forgot, async (data) => {
     const r = await post('/api/auth/password/forgot', { email: data.get('email') });
-    mount(forgot, alertBox('success', 'Pedido registrado', h('p', { text: r.message })), h('a', { href: '/entrar.html', text: 'Voltar para o acesso' }));
+    mount(forgot, alertBox('success', 'Pedido registrado', h('p', { text: r.message })), h('a', { href: '/entrar.html', text: 'Voltar para a tela de entrada' }));
   }, { busyLabel: 'Enviando…' });
 }
 

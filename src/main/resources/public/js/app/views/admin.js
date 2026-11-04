@@ -2,7 +2,7 @@
 import { get, post, put, query } from '../../api.js';
 import {
   h, mount, load, loading, table, pagination, badge, label, field, onSubmit, formDialog, toast, formatDateTime,
-  checkboxes, checkedValues, intOrNull, numberOrNull, alertBox, NOT_INFORMED,
+  checkboxes, checkedValues, intOrNull, numberOrNull, alertBox, plural, NOT_INFORMED,
 } from '../../ui.js';
 
 const ROLES = ['ADMIN', 'AACD_STAFF', 'AACD_TECH', 'PARTNER'];
@@ -59,7 +59,8 @@ export async function users(view, ctx) {
     pendingNotice, filters, results);
   get('/api/partners?status=EM_ANALISE&size=1').then((p) => {
     if (p.total > 0) {
-      mount(pendingNotice, alertBox('info', `${p.total} cadastro(s) de parceiro aguardando aprovação`,
+      mount(pendingNotice, alertBox('info',
+        `${plural(p.total, 'cadastro de parceiro aguarda', 'cadastros de parceiro aguardam')} aprovação`,
         h('p', {}, 'Parceiros que se cadastraram pelo site só recebem trabalhos depois da aprovação. ',
           h('a', { href: '#/parceiros?status=EM_ANALISE', text: 'Revisar cadastros pendentes' }))));
     }
@@ -129,7 +130,7 @@ export async function settings(view) {
     h('section', { class: 'card' }, h('h2', { text: 'Catálogos' }),
       field({ label: 'Tecnologias (separadas por vírgula)', name: 'technologies', required: true, value: s.technologies.join(', ') }),
       field({ label: 'Materiais (separados por vírgula)', name: 'materials', required: true, value: s.materials.join(', ') }),
-      field({ label: 'Extensões de arquivo permitidas', name: 'extensions', required: true, value: s.uploads.allowedExtensions.join(', '), hint: 'O tamanho máximo é definido em UPLOAD_MAX_MB no servidor.' })),
+      field({ label: 'Extensões de arquivo permitidas', name: 'extensions', required: true, value: s.uploads.allowedExtensions.join(', '), hint: 'O tamanho máximo vem da configuração do servidor (variável UPLOAD_MAX_MB).' })),
     h('section', { class: 'card section' }, h('h2', { text: 'Pré-verificação de credenciamento' }),
       checkboxes('Tecnologias aceitas', 'acceptedTechnologies', s.technologies, pre.acceptedTechnologies, 'Sem nenhuma marcada, o requisito fica como não configurado.'),
       checkboxes('Materiais aceitos pela AACD', 'acceptedMaterials', s.materials, pre.acceptedMaterials, 'Sem nenhum marcado, o requisito fica como não configurado.'),

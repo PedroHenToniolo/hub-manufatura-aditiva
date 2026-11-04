@@ -1,5 +1,6 @@
 package hub.orgs;
 
+import hub.common.Plural;
 import hub.matching.Matcher.Volume;
 
 import java.util.ArrayList;
@@ -15,7 +16,7 @@ public final class Precheck {
     private Precheck() {}
 
     public static final String DISCLAIMER =
-            "Pré-verificação automática: confere os dados, mas não é aprovação. A decisão cabe ao administrador ou ao responsável técnico da AACD.";
+            "Esta conferência é automática e não é aprovação. Quem decide é o administrador ou o responsável técnico da AACD.";
 
     public enum Level { OK, AVISO, FALHA }
 
@@ -71,8 +72,10 @@ public final class Precheck {
 
     private static Item printerCount(List<PrinterInfo> printers, int min) {
         return printers.size() >= min
-                ? new Item("Equipamentos", Level.OK, printers.size() + " impressora(s) ativa(s) cadastrada(s).")
-                : new Item("Equipamentos", Level.FALHA, "Cadastre ao menos " + min + " impressora(s) ativa(s).");
+                ? new Item("Equipamentos", Level.OK,
+                        Plural.of(printers.size(), "impressora ativa cadastrada", "impressoras ativas cadastradas") + ".")
+                : new Item("Equipamentos", Level.FALHA,
+                        "Cadastre ao menos " + Plural.of(min, "impressora ativa", "impressoras ativas") + ".");
     }
 
     private static Item printerCompleteness(List<PrinterInfo> printers) {

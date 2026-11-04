@@ -40,12 +40,12 @@ export async function dashboard(view) {
       stat(d.organization.availability && d.organization.availability.accepting ? 'Sim' : 'Não', 'Aceitando novos trabalhos', '#/disponibilidade')),
     d.accreditation.precheck ? h('section', { class: 'card' }, h('h2', { text: 'Pré-verificação automática' }),
       h('p', { class: 'muted', text: d.accreditation.precheck.disclaimer }),
-      h('ul', {}, d.accreditation.precheck.items.map((i) => h('li', {}, badge(i.level), ' ', h('strong', { text: i.rule + ': ' }), i.message)))) : null,
+      h('ul', { class: 'checklist' }, d.accreditation.precheck.items.map((i) => h('li', {}, badge(i.level), ' ', h('strong', { text: i.rule + ': ' }), i.message)))) : null,
   ]);
 }
 
 function stat(value, text, href) {
-  return h('a', { class: 'stat', href }, h('span', { class: 'stat-value', text: String(value) }), h('span', { class: 'stat-label', text }));
+  return h('a', { class: value === 0 ? 'stat stat-zero' : 'stat', href }, h('span', { class: 'stat-value', text: String(value) }), h('span', { class: 'stat-label', text }));
 }
 
 const VIEWS = [['solicitacoes', 'Solicitações recebidas'], ['ativos', 'Em andamento'], ['historico', 'Histórico e avaliações']];
@@ -61,7 +61,7 @@ export async function jobs(view, ctx) {
   await load(results, () => get('/api/my/jobs' + query({ view: current, page: ctx.query.get('page') })), (r) => [
     table({ caption: VIEWS.find(([k]) => k === current)[1], rows: r.items,
       emptyTitle: current === 'solicitacoes' ? 'Nenhuma solicitação aguardando resposta' : 'Nenhum trabalho nesta lista', columns: [
-        { label: 'Código', render: (d) => h('a', { href: '#/trabalhos/' + d.id, text: d.code }) },
+        { label: 'Código', render: (d) => h('a', { class: 'nowrap', href: '#/trabalhos/' + d.id, text: d.code }) },
         { label: 'Título', render: (d) => d.title },
         { label: 'Prioridade', render: (d) => badge(d.priority, d.priorityLabel) },
         { label: 'Situação', render: (d) => badge(d.status || 'CANCELADA', d.statusLabel) },
@@ -99,7 +99,7 @@ export async function printers(view, ctx) {
   };
   mount(view, h('div', { class: 'page-header' }, h('h1', { text: 'Impressoras e materiais' }),
     h('button', { type: 'button', class: 'btn', text: '+ Nova impressora', onclick: () => edit(null) })),
-  h('p', { class: 'muted', text: 'Mantenha tecnologia, volume, materiais e situação atualizados: a recomendação de trabalhos usa estes dados.' }), body);
+  h('p', { class: 'muted', text: 'A recomendação de trabalhos usa estes dados. Mantenha tecnologia, volume, materiais e situação de cada impressora em dia.' }), body);
   await load(body, () => get('/api/my/printers'), (list) => printerTable(list, (p) => h('span', { class: 'actions' },
     h('button', { type: 'button', class: 'btn btn-secondary btn-sm', text: 'Editar', 'aria-label': 'Editar ' + p.name, onclick: () => edit(p) }),
     h('button', { type: 'button', class: 'btn btn-secondary btn-sm', text: 'Remover', 'aria-label': 'Remover ' + p.name, disabled: !!p.reservedFor, onclick: () => remove(p) }))));

@@ -3,15 +3,16 @@ import { get, query } from '../../api.js';
 import { h, mount, load, table, badge, formatDay, field, onSubmit, isOverdue } from '../../ui.js';
 
 function stat(value, labelText, href) {
+  const cls = value === 0 ? 'stat stat-zero' : 'stat';
   const content = [h('span', { class: 'stat-value', text: String(value) }), h('span', { class: 'stat-label', text: labelText })];
-  return href ? h('a', { class: 'stat', href }, content) : h('div', { class: 'stat' }, content);
+  return href ? h('a', { class: cls, href }, content) : h('div', { class: cls }, content);
 }
 
 function demandRows(rows) {
   return table({
     caption: 'Demandas', rows, emptyTitle: 'Nenhuma demanda nesta lista',
     columns: [
-      { label: 'Código', render: (d) => h('a', { href: '#/demandas/' + d.id, text: d.code }) },
+      { label: 'Código', render: (d) => h('a', { class: 'nowrap', href: '#/demandas/' + d.id, text: d.code }) },
       { label: 'Título', render: (d) => d.title },
       { label: 'Prioridade', render: (d) => badge(d.priority, d.priorityLabel) },
       { label: 'Situação', render: (d) => badge(d.status, d.statusLabel) },
@@ -47,14 +48,13 @@ export async function dashboard(view, ctx) {
       stat(d.capacity.printersReserved, 'Impressoras reservadas', '#/rede'),
       stat(d.capacity.printersMaintenance, 'Em manutenção', '#/rede'),
       stat(d.capacity.acceptingPartners + ' de ' + d.capacity.approvedPartners, 'Parceiros credenciados aceitando trabalhos', '#/parceiros?status=APROVADO')),
-    h('div', { class: 'grid-2' },
-      h('section', { class: 'card' }, h('h2', { text: 'Urgentes em aberto' }), demandRows(d.urgent)),
-      h('section', { class: 'card' }, h('h2', { text: 'Prazos nos próximos 7 dias' }), demandRows(d.dueSoon))),
+    h('section', { class: 'card' }, h('h2', { text: 'Urgentes em aberto' }), demandRows(d.urgent)),
+    h('section', { class: 'card' }, h('h2', { text: 'Prazos nos próximos 7 dias' }), demandRows(d.dueSoon)),
     h('div', { class: 'grid-2 section' },
       h('section', { class: 'card' }, h('h2', { text: 'Demandas por situação' }),
         table({ caption: 'Demandas por situação', rows: Object.entries(d.byStatus), columns: [
           { label: 'Situação', render: ([code, s]) => badge(code, s.label) },
-          { label: 'Quantidade', render: ([code, s]) => h('a', { href: '#/demandas?status=' + code, text: String(s.count) }) }] })),
+          { label: 'Quantidade', render: ([code, s]) => h('a', { class: s.count ? null : 'muted', href: '#/demandas?status=' + code, text: String(s.count) }) }] })),
       h('section', { class: 'card' }, h('h2', { text: 'Em aberto por urgência' }),
         table({ caption: 'Demandas em aberto por prioridade', rows: Object.entries(d.byPriority), columns: [
           { label: 'Prioridade', render: ([code, p]) => badge(code, p.label) },

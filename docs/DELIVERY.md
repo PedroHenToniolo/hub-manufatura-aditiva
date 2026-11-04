@@ -1,5 +1,24 @@
 # Relatório de entrega
 
+## Atualização de 04/11/2026: revisão dos textos
+
+Revisão dos textos do site (páginas públicas, área logada e mensagens do servidor) para tirar repetições, jargão e frases vagas, sem mudar fatos nem acrescentar promessas.
+
+- **Página inicial e "Como participar"**: apresentação diz o que o Hub faz e para quem; etapas com título e texto separados (cada título vira um subtítulo de verdade para leitores de tela); termos internos trocados por palavras do público ("requisitos configurados" virou "requisitos da AACD", "identificador interno" virou "código interno, sem dados pessoais do paciente", "proximidade e carga" virou "distância e carga de trabalho").
+- **Entrada e senha**: o aviso de demonstração não cita mais README nem .env, e o botão de recuperação diz o que acontece de fato ("Registrar pedido"), já que o envio de e-mails ainda não está ativo.
+- **Pré-verificação**: o aviso agora diz quem decide ("Quem decide é o administrador ou o responsável técnico da AACD"), mantendo "não é aprovação".
+- **Concordância de número**: mensagens como "3 impressora(s) ativa(s)" ou "5 dia(s)" passaram a usar singular e plural corretos, no servidor e na tela (teste novo em `PluralTest`). Resultados de pré-verificação já gravados mantêm o texto antigo até a próxima atualização do cadastro.
+- **Verificação**: 157 testes passando; páginas conferidas em computador (1440 px) e celular (390 px).
+
+## Atualização de 04/11/2026: revisão de design
+
+Revisão das páginas públicas e da área logada em computador (1440 px) e celular (390 px), com capturas antes e depois em banco de demonstração novo.
+
+- **Corrigido (usabilidade)**: botão "Menu" aparecia no computador sem função; cartões lado a lado ficavam desalinhados e blocos empilhados encostavam uns nos outros; histórico da demanda com marcador duplo; campos com dica ficavam desalinhados no formulário (Município e UF, Tecnologia e Bico); no celular, os selos das tabelas esticavam na largura toda e o menu público quebrava em duas linhas; e-mails de demonstração partidos no meio da palavra; código da demanda quebrado em três linhas no painel; contraste do link "Pular para o conteúdo" ao passar o mouse (1,5:1).
+- **Corrigido (aparência genérica)**: faixas coloridas à esquerda em alertas e etapas viraram contorno de 1 px e etapas numeradas num trilho; os quatro cartões iguais de "Participantes" viraram uma lista em duas colunas; "A rede hoje" virou um quadro de registro com números alinhados; títulos das páginas públicas numa escala com passos de pelo menos 25%, ritmo vertical entre seções, números tabulares, seleção de texto e caixas de marcação na cor da marca; contadores zerados nos painéis ficam em cinza para destacar o que pede ação.
+- **Verificação**: 155 testes passando; telas conferidas de novo nos dois tamanhos.
+- **Pendente**: fonte própria da marca (exige baixar e hospedar um arquivo de fonte, porque a política de segurança só aceita fontes do próprio site); ícones desenhados no lugar dos símbolos de texto dos selos.
+
 ## Atualização de 02/11/2026: verificação de segurança e contatos criptografados
 
 - **Rotas da API**: novo teste percorre todas as rotas registradas e exige 401 sem sessão, fora 8 rotas públicas explícitas. Ele encontrou 4 rotas que validavam o pedido antes de conferir a sessão (troca de senha, ações da demanda, homologação de arquivo e decisão de credenciamento); corrigidas. No site publicado, rotas protegidas responderam 401 sem login.

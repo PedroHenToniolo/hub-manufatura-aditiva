@@ -1,5 +1,6 @@
 package hub.matching;
 
+import hub.common.Plural;
 import org.bson.types.ObjectId;
 
 import java.time.LocalDate;
@@ -144,11 +145,13 @@ public final class Matcher {
         int lead = c.leadTimeDays();
         if (lead <= days) {
             return new CriterionScore("deadline", "Prazo", weight, 1.0,
-                    "Prazo típico de " + lead + " dia(s) cabe nos " + days + " dia(s) restantes.");
+                    "Prazo típico de " + Plural.of(lead, "dia", "dias") + " cabe no tempo restante ("
+                            + Plural.of(days, "dia", "dias") + ").");
         }
         double value = days <= 0 ? 0 : round((double) days / lead);
         return new CriterionScore("deadline", "Prazo", weight, value,
-                "Prazo típico de " + lead + " dia(s) excede os " + Math.max(days, 0) + " dia(s) restantes.");
+                "Prazo típico de " + Plural.of(lead, "dia", "dias") + " excede o tempo restante ("
+                        + Plural.of(Math.max(days, 0), "dia", "dias") + ").");
     }
 
     private static CriterionScore proximity(Double distance, double radiusKm, int weight) {
@@ -165,7 +168,7 @@ public final class Matcher {
     private static CriterionScore load(Candidate c, int weight) {
         double value = 1.0 / (1 + c.activeJobs());
         return new CriterionScore("load", "Carga atual", weight, round(value),
-                c.activeJobs() + " trabalho(s) ativo(s) na organização.");
+                Plural.of(c.activeJobs(), "trabalho ativo", "trabalhos ativos") + " na organização.");
     }
 
     static double haversineKm(double lat1, double lng1, double lat2, double lng2) {
