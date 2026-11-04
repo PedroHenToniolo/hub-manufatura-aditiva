@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "knip": {
+      "command": "cmd",
+      "args": ["/c", "npx", "-y", "@knip/mcp"]
+    }
+  }
+}

@@ -12,7 +12,7 @@ A plataforma **registra decisões de profissionais** da AACD. Ela não define cr
 
 ## Tecnologias
 
-Java 21 · Javalin 6 · driver oficial do MongoDB 5 · MongoDB 7/8 (arquivos em GridFS) · HTML5, CSS e JavaScript puro (módulos ES, sem framework e sem etapa de build) · JUnit 5. Python não é usado (não houve necessidade).
+Java 21 · Javalin 6 · driver oficial do MongoDB 5 · MongoDB 7/8 (arquivos em GridFS) · HTML5, CSS e JavaScript puro (módulos ES, sem framework e sem etapa de build) · JUnit 5. Python não é usado (não houve necessidade). O Node.js entra só na análise de código sem uso (Knip); o site não depende dele.
 
 ## Executar localmente
 
@@ -68,6 +68,20 @@ mvn -B test
 ```
 
 Os testes de integração sobem a aplicação real numa porta livre e criam um banco MongoDB exclusivo por classe (`hub_test_*`, apagado ao final); exigem MongoDB em `MONGO_URI` (padrão `mongodb://127.0.0.1:27017`). A suíte cobre regras de negócio (máquina de estados, correspondência, pré-verificação, credenciamento, inspeção, protocolos), permissões, validação, segurança (CSRF, injeção NoSQL, bloqueio de conta, cabeçalhos) e fluxos ponta a ponta, incluindo acesso indevido e concorrência na reserva de impressoras.
+
+### Código sem uso (Knip)
+
+O [Knip](https://knip.dev) aponta arquivos, exportações e dependências sem uso no JavaScript do site. Exige Node.js 20 ou mais novo, só para esta análise:
+
+```bash
+npm install
+```
+
+```bash
+npm run knip
+```
+
+Sem nada a apontar, o comando termina sem mensagens. O `knip.json` lista como entrada os quatro scripts carregados pelas páginas HTML (`app/main.js`, `public/home.js`, `public/cadastro.js`, `public/auth-pages.js`), porque o Knip não lê HTML: uma página nova com script próprio precisa entrar nessa lista. O Knip não analisa Java nem CSS. O `.mcp.json` registra o servidor `@knip/mcp` para o Claude Code, com as ferramentas `knip-run` e `knip-docs`.
 
 ## Estrutura
 

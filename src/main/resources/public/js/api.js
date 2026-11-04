@@ -1,6 +1,6 @@
 // Cliente da API: JSON, cabeçalho anti-CSRF e erros padronizados.
 
-export class ApiError extends Error {
+class ApiError extends Error {
   constructor(status, code, message, fields = {}, requestId = null) {
     super(message);
     this.status = status;
@@ -10,7 +10,7 @@ export class ApiError extends Error {
   }
 }
 
-export async function api(path, { method = 'GET', body, form } = {}) {
+async function api(path, { method = 'GET', body, form } = {}) {
   const headers = { Accept: 'application/json' };
   if (method !== 'GET') headers['X-Requested-With'] = 'hub';
   let payload;

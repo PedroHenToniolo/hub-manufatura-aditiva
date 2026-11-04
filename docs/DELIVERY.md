@@ -1,5 +1,13 @@
 # Relatório de entrega
 
+## Atualização de 04/11/2026: Knip e limpeza de código sem uso
+
+- **Knip configurado**: `package.json` só de desenvolvimento, `knip.json` com os quatro scripts carregados pelas páginas como entrada, e o servidor `@knip/mcp` registrado em `.mcp.json`. Resultado final: nenhuma dica de configuração e nenhum problema. `vercel.json` fixa o preset Container no Vercel.
+- **Removido do JavaScript**: a exportação de `ApiError` e `api` (`api.js`) e de `LABELS`, `clearErrors` e `showErrors` (`ui.js`). Nenhum outro módulo importava esses nomes; o código continua, usado dentro do próprio arquivo.
+- **Removido do Java**: método `CurrentUser.hasAny` e `Json.doc`, sem nenhuma chamada, e os imports que ficaram sem uso (`java.util.Arrays` em `DemandService`, `ReportService` e `CurrentUser`; `org.bson.Document` em `Json`).
+- **Removido do CSS**: a classe `.grid-3`, que nenhuma página ou script usa.
+- **Conferido e mantido**: todos os arquivos JS, páginas HTML, a imagem `img/marca.svg`, as variáveis CSS, as variáveis do `.env.example` e as dependências do `pom.xml` têm uso (`slf4j-simple` e `jackson-*` são carregadas pelo Javalin sem import direto). Classes `alert-*`, `badge-*` e `is-text` são montadas dinamicamente pelo JavaScript.
+
 ## Atualização de 04/11/2026: revisão dos textos
 
 Revisão dos textos do site (páginas públicas, área logada e mensagens do servidor) para tirar repetições, jargão e frases vagas, sem mudar fatos nem acrescentar promessas.

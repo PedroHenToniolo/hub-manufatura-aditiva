@@ -95,7 +95,7 @@ const TONES = {
   CONFORME: ['success', '✓'], NAO_CONFORME: ['danger', '✕'], NAO_AVALIADO: ['warning', '?'],
 };
 
-export const LABELS = {
+const LABELS = {
   ABERTA: 'Demanda aberta', AGUARDANDO_ACEITE: 'Aguardando aceite', ATRIBUIDA: 'Atribuída', EM_PRODUCAO: 'Em produção',
   AGUARDANDO_INSPECAO: 'Aguardando inspeção', ENTREGA_REGISTRADA: 'Entrega registrada', CONCLUIDA: 'Concluída', CANCELADA: 'Cancelada',
   URGENTE: 'Urgente', ALTA: 'Alta', MEDIA: 'Média', BAIXA: 'Baixa',
@@ -237,7 +237,7 @@ export function checkedValues(form, name) {
   return [...form.querySelectorAll(`input[name="${name}"]:checked`)].map((i) => i.value);
 }
 
-export function clearErrors(form) {
+function clearErrors(form) {
   form.querySelectorAll('.field-error, .form-summary').forEach((e) => e.remove());
   form.querySelectorAll('[aria-invalid]').forEach((e) => {
     e.removeAttribute('aria-invalid');
@@ -247,7 +247,7 @@ export function clearErrors(form) {
 }
 
 /** Mostra erros por campo (nomes do servidor, ex.: "contact.email") e um resumo no topo. */
-export function showErrors(form, err) {
+function showErrors(form, err) {
   clearErrors(form);
   const fields = (err && err.fields) || {};
   const unmatched = [];

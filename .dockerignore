@@ -5,3 +5,4 @@ target/
 .env
 .git/
 .claude/
+node_modules/

@@ -3,7 +3,6 @@ package hub.common;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
-import org.bson.Document;
 import org.bson.types.ObjectId;
 
 import java.util.Collection;
@@ -32,11 +31,5 @@ public final class Json {
         if (value instanceof ObjectId id) return id.toHexString();
         if (value instanceof Date date) return date.toInstant().toString();
         return value;
-    }
-
-    public static Document doc(Object... keyValues) {
-        Document d = new Document();
-        for (int i = 0; i < keyValues.length; i += 2) d.append((String) keyValues[i], keyValues[i + 1]);
-        return d;
     }
 }

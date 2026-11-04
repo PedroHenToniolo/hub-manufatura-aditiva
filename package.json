@@ -1,0 +1,12 @@
+{
+  "name": "hub-aacd-ferramentas",
+  "private": true,
+  "description": "Somente ferramentas de análise de código (Knip). O site roda em Java e não usa Node.",
+  "type": "module",
+  "scripts": {
+    "knip": "knip"
+  },
+  "devDependencies": {
+    "knip": "^6.44.1"
+  }
+}

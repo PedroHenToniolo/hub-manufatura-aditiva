@@ -58,7 +58,7 @@ O Vercel roda a aplicação a partir do `Dockerfile` da raiz, pelo [Container Ru
 
 ### 2. Projeto no Vercel
 
-1. Entre no Vercel com a conta do GitHub e importe o repositório, dando acesso só a ele. Em **Application Preset**, escolha **Container** (o Vercel pode sugerir "Other" por causa do `pom.xml`).
+1. Entre no Vercel com a conta do GitHub e importe o repositório, dando acesso só a ele. Em **Application Preset**, escolha **Container** (o Vercel pode sugerir "Other" por causa do `pom.xml`). O `vercel.json` da raiz fixa o mesmo preset (`"framework": "container"`): sem ele, o `package.json` usado só pelo Knip poderia levar o Vercel a tratar o projeto como Node.
 2. Antes do primeiro deploy, cadastre em **Environment Variables**:
 
 | Variável | Valor |
