@@ -106,7 +106,7 @@ async function route() {
     }
   }
   const heading = viewEl.querySelector('h1');
-  document.title = (heading ? heading.textContent + ' | ' : '') + 'Hub de Manufatura Aditiva';
+  document.title = (heading ? heading.textContent + ' | ' : '') + 'Elo3D';
   focusTitle(viewEl);
 }
 

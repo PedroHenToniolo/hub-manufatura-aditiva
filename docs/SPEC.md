@@ -1,10 +1,10 @@
-# Especificação do Hub de Manufatura Aditiva para Saúde (AACD e Instituto Mauá)
+# Especificação do Elo3D (AACD e Instituto Mauá)
 
 Documento vivo. Fonte de negócio: o arquivo *IMT-AACD - Proposta* (9 páginas, "Proposta de Arquitetura Tecnológica e Operacional") e os requisitos do responsável pelo projeto. Este documento reúne o PRD, a matriz de permissões, os fluxos, o modelo de dados e os critérios de aceitação. A rastreabilidade requisito → código → verificação está em [TRACEABILITY.md](TRACEABILITY.md); a arquitetura e as decisões em [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## 1. Objetivo
 
-Hub digital que conecta as demandas de próteses impressas em 3D da AACD à capacidade ociosa de FabLabs universitários, empresas e voluntários (com foco inicial na rede da União dos Reitores do Grande ABC: Santo André, São Bernardo, São Caetano, Diadema, Mauá, Ribeirão Pires e Rio Grande da Serra). O Instituto Mauá conduz desenvolvimento e pesquisa.
+O Elo3D (antes chamado Hub de Manufatura Aditiva para Saúde) é a central digital que conecta as demandas de próteses impressas em 3D da AACD à capacidade ociosa de FabLabs universitários, empresas e voluntários (com foco inicial na rede da União dos Reitores do Grande ABC: Santo André, São Bernardo, São Caetano, Diadema, Mauá, Ribeirão Pires e Rio Grande da Serra). O Instituto Mauá conduz desenvolvimento e pesquisa.
 
 A plataforma **apoia** a operação e **registra decisões de profissionais**. Ela não define critérios clínicos, não certifica a segurança de uma prótese e não substitui a aprovação da AACD.
 

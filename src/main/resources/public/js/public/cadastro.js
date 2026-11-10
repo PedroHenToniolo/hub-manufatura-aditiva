@@ -72,7 +72,7 @@ function render(catalog) {
     h('p', {}, addButton),
     h('fieldset', {},
       h('legend', { text: 'Uso dos dados' }),
-      h('p', { class: 'hint', text: 'Os dados informados são usados apenas no credenciamento e na operação do Hub e ficam visíveis para a equipe da AACD. Eles não são compartilhados com terceiros.' }),
+      h('p', { class: 'hint', text: 'Os dados informados são usados apenas no credenciamento e na operação do Elo3D e ficam visíveis para a equipe da AACD. Eles não são compartilhados com terceiros.' }),
       h('div', { class: 'field' }, h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'consent', required: true }),
         'Concordo com o uso dos dados para o credenciamento *'))),
     h('button', { type: 'submit', class: 'btn', text: 'Enviar cadastro' }));

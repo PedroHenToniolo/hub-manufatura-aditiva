@@ -7,7 +7,7 @@
   <groupId>br.org.hub</groupId>
   <artifactId>hub-aacd</artifactId>
   <version>0.1.0</version>
-  <name>Hub de Manufatura Aditiva para Saude</name>
+  <name>Elo3D</name>
 
   <properties>
     <maven.compiler.release>21</maven.compiler.release>

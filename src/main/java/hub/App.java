@@ -123,6 +123,6 @@ public final class App {
             app.stop();
             client.close();
         }));
-        LOG.info("Hub de Manufatura Aditiva em {} (ambiente: {}, banco: {}).", config.publicOrigin(), config.env(), config.mongoDb());
+        LOG.info("Elo3D em {} (ambiente: {}, banco: {}).", config.publicOrigin(), config.env(), config.mongoDb());
     }
 }

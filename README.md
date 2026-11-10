@@ -1,8 +1,10 @@
-# Hub de Manufatura Aditiva para Saúde (AACD e Instituto Mauá)
+# Elo3D: Central de controle de solicitações de próteses em 3D (AACD e Instituto Mauá)
 
-Plataforma web que conecta as demandas de próteses e componentes impressos em 3D da AACD à capacidade produtiva de universidades, FabLabs, empresas e voluntários (com foco inicial na rede do Grande ABC): credenciamento de parceiros, inventário de impressoras e materiais, protocolos técnicos versionados, recomendação de parceiros por regras explicadas, distribuição, produção, inspeção, entrega e rastreabilidade de todo o ciclo.
+O Elo3D é a plataforma web que conecta as demandas de próteses e componentes impressos em 3D da AACD à capacidade produtiva de universidades, FabLabs, empresas e voluntários (com foco inicial na rede do Grande ABC): credenciamento de parceiros, inventário de impressoras e materiais, protocolos técnicos versionados, recomendação de parceiros por regras explicadas, distribuição, produção, inspeção, entrega e rastreabilidade de todo o ciclo.
 
 A plataforma **registra decisões de profissionais** da AACD. Ela não define critérios clínicos, não certifica automaticamente uma peça e não substitui a aprovação da AACD.
+
+Até 09/11/2026 o projeto se chamava "Hub de Manufatura Aditiva para Saúde". Os nomes técnicos vêm dessa fase e continuam os mesmos: pacote Java `hub`, arquivo `hub-aacd.jar`, banco `hub_aacd`, usuários de demonstração `@demo.hub.local` e o endereço publicado no Vercel.
 
 - Especificação, perfis, fluxos e modelo de dados: [docs/SPEC.md](docs/SPEC.md)
 - Arquitetura e decisões (ADRs): [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)

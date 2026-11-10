@@ -30,7 +30,7 @@ java -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 -jar target/hub-aacd.jar
 Lista de verificação antes de publicar (pedir autorização antes de publicar ou contratar serviços):
 
 - [ ] HTTPS no proxy; `COOKIE_SECURE=true`; `PUBLIC_ORIGIN` com o domínio final.
-- [ ] MongoDB com autenticação, sem exposição pública, usuário com permissão só no banco do Hub.
+- [ ] MongoDB com autenticação, sem exposição pública, usuário com permissão só no banco do Elo3D.
 - [ ] `SEED_DEMO=false` e banco sem dados `demo: true`.
 - [ ] Administrador inicial criado por `BOOTSTRAP_ADMIN_*` e variáveis removidas em seguida.
 - [ ] Rotina de backup agendada e uma restauração testada.
@@ -50,7 +50,7 @@ O Vercel roda a aplicação a partir do `Dockerfile` da raiz, pelo [Container Ru
 
 ### 1. Banco no MongoDB Atlas
 
-1. Crie uma conta no MongoDB Atlas e, se ela já tiver outros clusters, um **projeto novo** só para o Hub: a liberação de IP do passo 3 vale para o projeto inteiro.
+1. Crie uma conta no MongoDB Atlas e, se ela já tiver outros clusters, um **projeto novo** só para o Elo3D: a liberação de IP do passo 3 vale para o projeto inteiro.
 2. Crie o cluster. A tela vem com um plano pago (M10) marcado: escolha **Free**. Escolha a AWS na região N. Virginia (`us-east-1`), perto de onde o Vercel executa por padrão (`iad1`). Uma região distante deixa cada requisição mais lenta.
 3. Com **Automate security setup** marcado, o Atlas cria um usuário do banco e mostra a senha **uma única vez**: copie e guarde. Sem essa opção, crie o usuário em **Database Access**, com senha forte. Nos dois casos, deixe o usuário só com `readWrite` no banco `hub_aacd` (**Edit**, **Specific Privileges**) e sem o papel Atlas admin que o assistente atribui: a aplicação não precisa de mais que isso.
 4. Em **Network Access**, adicione `0.0.0.0/0`. O Vercel não oferece IP fixo para containers, então a proteção do banco passa a ser a senha do usuário. A conexão com o Atlas usa TLS.

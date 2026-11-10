@@ -1,5 +1,12 @@
 # Relatório de entrega
 
+## Atualização de 09/11/2026: o projeto passa a se chamar Elo3D
+
+- **Nome**: "Elo3D", com a descrição "Central de controle de solicitações de próteses em 3D". Substitui "Hub de Manufatura Aditiva para Saúde".
+- **No site**: o topo de todas as páginas mostra "Elo3D"; a aba da página inicial e o rodapé mostram o nome com a descrição; as demais abas ficam no formato "Entrar | Elo3D". Os textos que diziam "o Hub" passam a dizer "o Elo3D", e o assunto do e-mail de redefinição de senha também.
+- **Na documentação**: títulos do README e da especificação, e as menções em OPERATIONS. As entradas antigas deste relatório mantêm o nome da época.
+- **Não mudou**: nomes técnicos (pacote Java `hub`, `hub-aacd.jar`, banco `hub_aacd`, usuários `@demo.hub.local`) e o endereço <https://hub-manufatura-aditiva.vercel.app>. Trocar o endereço exige criar o domínio novo no Vercel e atualizar `PUBLIC_ORIGIN` junto, senão login e formulários são recusados.
+
 ## Atualização de 04/11/2026: Knip e limpeza de código sem uso
 
 - **Knip configurado**: `package.json` só de desenvolvimento, `knip.json` com os quatro scripts carregados pelas páginas como entrada, e o servidor `@knip/mcp` registrado em `.mcp.json`. Resultado final: nenhuma dica de configuração e nenhum problema. `vercel.json` fixa o preset Container no Vercel.

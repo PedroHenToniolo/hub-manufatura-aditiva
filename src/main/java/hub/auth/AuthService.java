@@ -112,7 +112,7 @@ public final class AuthService {
         audit.anonymous("PASSWORD_RESET_REQUESTED", email, null);
         if (user == null) return;
         String link = issueToken(user.getObjectId("_id"), "RESET", RESET_TOKEN_TTL, null);
-        mailer.send(email, "Redefinição de senha no Hub de Manufatura Aditiva",
+        mailer.send(email, "Redefinição de senha no Elo3D",
                 "Use o link abaixo em até 30 minutos para definir uma nova senha:\n" + link
                         + "\n\nSe você não pediu a redefinição, ignore esta mensagem.");
     }
