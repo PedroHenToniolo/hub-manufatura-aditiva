@@ -1,5 +1,16 @@
 # Relatório de entrega
 
+## Atualização de 16/11/2026: rodapé removido
+
+- **Páginas públicas sem rodapé**: a linha com o nome, a descrição e as instituições saiu da página inicial, de "Como participar" e do cadastro de parceiro, a pedido do responsável pelo projeto. A regra de estilo `.footer` foi removida junto. O nome com a descrição continua na aba da página inicial.
+
+## Atualização de 09/11/2026: cobertura dos testes medida
+
+- **JaCoCo** (plugin do Maven, versão 0.8.12) entrou no `pom.xml`. O comando `mvn test` passa a gerar o relatório em `target/site/jacoco/index.html`.
+- **Resultado**: 157 testes passando; 88,3% das linhas (2.527 de 2.862), 67,5% dos ramos e 90,5% dos métodos do backend.
+- **Ponto fraco**: pacote `hub.admin`, com 49,5% das linhas. A criação de usuário, o cadastro e a edição de instituições e a gravação das configurações não têm teste.
+- **Não medido**: o JavaScript das telas, que não tem teste automatizado.
+
 ## Atualização de 09/11/2026: o projeto passa a se chamar Elo3D
 
 - **Nome**: "Elo3D", com a descrição "Central de controle de solicitações de próteses em 3D". Substitui "Hub de Manufatura Aditiva para Saúde".
