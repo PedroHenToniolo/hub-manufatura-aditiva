@@ -1,12 +1,12 @@
-package hub.common;
+package hub.comum;
 
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Date;
 
 /** Datas de calendário da operação são as de São Paulo (prazos, períodos de relatório e de auditoria). */
-public final class Time {
-    private Time() {}
+public final class Tempo {
+    private Tempo() {}
 
     public static final ZoneId ZONE = ZoneId.of("America/Sao_Paulo");
 

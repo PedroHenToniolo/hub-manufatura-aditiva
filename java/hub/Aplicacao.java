@@ -2,29 +2,29 @@ package hub;
 
 import com.mongodb.client.MongoClient;
 import com.mongodb.client.MongoClients;
-import hub.admin.AdminService;
-import hub.admin.Settings;
-import hub.audit.Audit;
-import hub.auth.AuthService;
-import hub.auth.Mailer;
-import hub.auth.PasswordHasher;
-import hub.auth.Role;
-import hub.common.Db;
-import hub.common.FieldCipher;
-import hub.common.Json;
-import hub.demands.DemandService;
-import hub.demands.DemandWorkflow;
-import hub.files.FileAccess;
-import hub.files.FileStore;
-import hub.matching.MatchingService;
-import hub.orgs.Contacts;
-import hub.orgs.NetworkService;
-import hub.orgs.PartnerService;
-import hub.protocols.ProtocolService;
-import hub.reports.ReportService;
-import hub.seed.DemoSeeder;
-import hub.web.ApiRoutes;
-import hub.web.HttpSetup;
+import hub.administracao.Parametros;
+import hub.administracao.ServicoAdministracao;
+import hub.api.ConfiguracaoHttp;
+import hub.api.RotasApi;
+import hub.arquivos.AcessoArquivo;
+import hub.arquivos.ArmazenamentoArquivos;
+import hub.auditoria.Auditoria;
+import hub.autenticacao.EnviadorEmail;
+import hub.autenticacao.GeradorHashSenha;
+import hub.autenticacao.Perfil;
+import hub.autenticacao.ServicoAutenticacao;
+import hub.banco.BancoDados;
+import hub.banco.DadosDemonstracao;
+import hub.comum.CifraCampo;
+import hub.comum.Json;
+import hub.demandas.FluxoDemanda;
+import hub.demandas.ServicoDemandas;
+import hub.parceiros.Contatos;
+import hub.parceiros.ServicoParceiros;
+import hub.parceiros.ServicoRede;
+import hub.protocolos.ServicoProtocolos;
+import hub.recomendacao.ServicoRecomendacao;
+import hub.relatorios.ServicoRelatorios;
 import io.javalin.Javalin;
 import io.javalin.config.SizeUnit;
 import io.javalin.http.staticfiles.Location;
@@ -39,41 +39,41 @@ import java.util.List;
 
 import static com.mongodb.client.model.Filters.eq;
 
-public final class App {
-    private static final Logger LOG = LoggerFactory.getLogger(App.class);
+public final class Aplicacao {
+    private static final Logger LOG = LoggerFactory.getLogger(Aplicacao.class);
 
-    public record Services(Config config, Db db, Audit audit, Settings settings, AuthService auth, FileStore files,
-                           FileAccess fileAccess, PartnerService partners, NetworkService network,
-                           ProtocolService protocols, MatchingService matching, DemandService demands,
-                           DemandWorkflow workflow, ReportService reports, AdminService admin, FieldCipher cipher) {
+    public record Services(Configuracao config, BancoDados db, Auditoria audit, Parametros settings, ServicoAutenticacao auth, ArmazenamentoArquivos files,
+                           AcessoArquivo fileAccess, ServicoParceiros partners, ServicoRede network,
+                           ServicoProtocolos protocols, ServicoRecomendacao matching, ServicoDemandas demands,
+                           FluxoDemanda workflow, ServicoRelatorios reports, ServicoAdministracao admin, CifraCampo cipher) {
 
-        public static Services wire(Config config, Db db) {
-            FieldCipher cipher = config.fieldCipher();
-            Audit audit = new Audit(db);
-            Settings settings = new Settings(db);
-            Mailer mailer = new Mailer(config.isDev() ? config.outboxDir() : null);
-            AuthService auth = new AuthService(db, new PasswordHasher(config.pbkdf2Iterations()), audit, mailer,
+        public static Services wire(Configuracao config, BancoDados db) {
+            CifraCampo cipher = config.fieldCipher();
+            Auditoria audit = new Auditoria(db);
+            Parametros settings = new Parametros(db);
+            EnviadorEmail mailer = new EnviadorEmail(config.isDev() ? config.outboxDir() : null);
+            ServicoAutenticacao auth = new ServicoAutenticacao(db, new GeradorHashSenha(config.pbkdf2Iterations()), audit, mailer,
                     Duration.ofHours(config.sessionHours()), config.publicOrigin());
-            FileStore files = new FileStore(db, config.uploadMaxBytes());
-            ProtocolService protocols = new ProtocolService(db, settings, audit, files);
-            MatchingService matching = new MatchingService(db, settings);
-            DemandService demands = new DemandService(db, settings, audit, files, protocols, matching);
-            return new Services(config, db, audit, settings, auth, files, new FileAccess(db, files, audit),
-                    new PartnerService(db, settings, audit, auth, files, cipher), new NetworkService(db, settings, audit, cipher),
-                    protocols, matching, demands, new DemandWorkflow(db, audit, demands, matching),
-                    new ReportService(db), new AdminService(db, audit, auth), cipher);
+            ArmazenamentoArquivos files = new ArmazenamentoArquivos(db, config.uploadMaxBytes());
+            ServicoProtocolos protocols = new ServicoProtocolos(db, settings, audit, files);
+            ServicoRecomendacao matching = new ServicoRecomendacao(db, settings);
+            ServicoDemandas demands = new ServicoDemandas(db, settings, audit, files, protocols, matching);
+            return new Services(config, db, audit, settings, auth, files, new AcessoArquivo(db, files, audit),
+                    new ServicoParceiros(db, settings, audit, auth, files, cipher), new ServicoRede(db, settings, audit, cipher),
+                    protocols, matching, demands, new FluxoDemanda(db, audit, demands, matching),
+                    new ServicoRelatorios(db), new ServicoAdministracao(db, audit, auth), cipher);
         }
     }
 
     /** Prepara banco e servidor sem iniciar (os testes usam porta 0). */
     public static Javalin create(Services s) {
         s.db().ensureIndexes();
-        Contacts.verifyKey(s.db(), s.cipher());
-        int sealed = Contacts.sealLegacy(s.db(), s.cipher());
+        Contatos.verifyKey(s.db(), s.cipher());
+        int sealed = Contatos.sealLegacy(s.db(), s.cipher());
         if (sealed > 0) LOG.info("{} campo(s) de contato gravados antes da criptografia foram criptografados.", sealed);
         s.settings().get();
         bootstrapAdmin(s);
-        if (s.config().seedDemo()) new DemoSeeder(s).seedIfEmpty();
+        if (s.config().seedDemo()) new DadosDemonstracao(s).seedIfEmpty();
         int released = s.workflow().releaseOrphanReservations();
         if (released > 0) LOG.warn("{} reserva(s) de impressora sem trabalho correspondente foram liberadas.", released);
 
@@ -91,12 +91,12 @@ public final class App {
                 sf.directory = "/public";
                 sf.location = Location.CLASSPATH;
                 // Revalida a cada carga: módulos JS de versões diferentes não podem se misturar após atualização.
-                sf.headers = new java.util.HashMap<>(HttpSetup.SECURITY_HEADERS);
+                sf.headers = new java.util.HashMap<>(ConfiguracaoHttp.SECURITY_HEADERS);
                 sf.headers.put("Cache-Control", "no-cache");
             });
         });
-        HttpSetup.install(app, s.auth(), s.config().publicOrigin(), s.config().trustedProxy(), s.config().cookieSecure());
-        ApiRoutes.register(app, s);
+        ConfiguracaoHttp.install(app, s.auth(), s.config().publicOrigin(), s.config().trustedProxy(), s.config().cookieSecure());
+        RotasApi.register(app, s);
         return app;
     }
 
@@ -104,20 +104,20 @@ public final class App {
     static void bootstrapAdmin(Services s) {
         String email = s.config().bootstrapAdminEmail();
         String password = s.config().bootstrapAdminPassword();
-        if (email == null || password == null || s.db().users.countDocuments(eq("roles", Role.ADMIN.name())) > 0) return;
-        String violation = PasswordHasher.policyViolation(password);
+        if (email == null || password == null || s.db().users.countDocuments(eq("roles", Perfil.ADMIN.name())) > 0) return;
+        String violation = GeradorHashSenha.policyViolation(password);
         if (violation != null) throw new IllegalStateException("BOOTSTRAP_ADMIN_PASSWORD fraca: " + violation);
         s.db().users.insertOne(new Document("email", email.toLowerCase()).append("name", "Administrador")
-                .append("passwordHash", s.auth().hash(password)).append("roles", List.of(Role.ADMIN.name()))
+                .append("passwordHash", s.auth().hash(password)).append("roles", List.of(Perfil.ADMIN.name()))
                 .append("organizationId", null).append("orgManager", false).append("active", true)
                 .append("createdAt", new Date()));
         LOG.info("Administrador inicial criado para {}.", email);
     }
 
     public static void main(String[] args) {
-        Config config = Config.load();
+        Configuracao config = Configuracao.load();
         MongoClient client = MongoClients.create(config.mongoUri());
-        Services services = Services.wire(config, new Db(client, config.mongoDb()));
+        Services services = Services.wire(config, new BancoDados(client, config.mongoDb()));
         Javalin app = create(services).start(config.port());
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
             app.stop();

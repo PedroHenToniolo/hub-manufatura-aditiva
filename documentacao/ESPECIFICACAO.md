@@ -1,6 +1,6 @@
 # Especificação do Elo3D (AACD e Instituto Mauá)
 
-Documento vivo. Fonte de negócio: o arquivo *IMT-AACD - Proposta* (9 páginas, "Proposta de Arquitetura Tecnológica e Operacional") e os requisitos do responsável pelo projeto. Este documento reúne o PRD, a matriz de permissões, os fluxos, o modelo de dados e os critérios de aceitação. A rastreabilidade requisito → código → verificação está em [TRACEABILITY.md](TRACEABILITY.md); a arquitetura e as decisões em [ARCHITECTURE.md](ARCHITECTURE.md).
+Documento vivo. Fonte de negócio: o arquivo *IMT-AACD - Proposta* (9 páginas, "Proposta de Arquitetura Tecnológica e Operacional") e os requisitos do responsável pelo projeto. Este documento reúne o PRD, a matriz de permissões, os fluxos, o modelo de dados e os critérios de aceitação. A rastreabilidade requisito → código → verificação está em [RASTREABILIDADE.md](RASTREABILIDADE.md); a arquitetura e as decisões em [ARQUITETURA.md](ARQUITETURA.md).
 
 ## 1. Objetivo
 
@@ -45,7 +45,7 @@ Perfis (um usuário pode acumular vários, atribuídos pelo administrador):
 - `AACD_TECH`: responsável técnico ou clínico da AACD.
 - `PARTNER`: parceiro produtor, sempre vinculado a uma organização parceira. Com `orgManager`, também gere a equipe.
 
-Toda verificação acontece no servidor (enum `Permission` e verificações por organização). Legenda: **Sim** permitido, **Própria** restrito à própria organização, **Não** negado.
+Toda verificação acontece no servidor (enum `Permissao` e verificações por organização). Legenda: **Sim** permitido, **Própria** restrito à própria organização, **Não** negado.
 
 | Recurso ou ação | ADMIN | AACD_STAFF | AACD_TECH | PARTNER |
 |---|---|---|---|---|
@@ -171,17 +171,17 @@ Regras transversais:
 | `printers` | organizationId, name, model, technology, buildVolume{x,y,z}, materials[], status, reservedFor, demo | `organizationId`; `status+technology`; `reservedFor` |
 | `protocols` | code, title, versions[{number, status, requirements, parameters[], files[], createdBy, homologatedBy/At}] | `code` único |
 | `demands` | code, patientRef, title, technicalDescription, quantity, priority, dueDate, requirements, protocol{id, code, version, snapshot}, files[], status, version, assignments[], productionCycle, productionReports[], inspections[], occurrences[], delivery, history[], demo | `code` único; `status+dueDate`; `priority`; `assignedOrgId+status`; `assignments.organizationId`; ordenação da lista `finalRank+priorityRank+dueDate+code`; datas de relatório (`createdAt`, `completedAt`, `inspections.at`, `assignments.endedAt`). A busca textual usa regex escapado (sem âncora, para achar "0003" em "DEM-2026-0003"); com volume grande, trocar por índice de texto |
-| `audit_log` | at, actorId, actorEmail, action, entityType, entityId, details, ip | `at`; `entityType+entityId`; `actorId`; `actorEmail+at`; TTL a definir (ver OPERATIONS) |
+| `audit_log` | at, actorId, actorEmail, action, entityType, entityId, details, ip | `at`; `entityType+entityId`; `actorId`; `actorEmail+at`; TTL a definir (ver OPERACAO.md) |
 | `settings` | documento único: tecnologias, materiais aceitos, requisitos de pré-verificação, pesos de correspondência, ponto de entrega, limites de upload, retenção | só `_id` |
 | `counters` | sequência para códigos legíveis (`DEM-2026-0001`) | só `_id` |
 | GridFS `files` | binário + metadata{kind, ownerType, ownerId, sha256, uploadedBy, contentType} | padrão GridFS + `metadata.ownerId` |
 
-Dados pessoais armazenados: nome, e-mail e telefone (opcional) de usuários e responsáveis de parceiros. **Nenhum dado pessoal de paciente**: só `patientRef`, um identificador interno opaco definido pela AACD. Retenção e exclusão: [OPERATIONS.md](OPERATIONS.md#retenção-e-exclusão-de-dados).
+Dados pessoais armazenados: nome, e-mail e telefone (opcional) de usuários e responsáveis de parceiros. **Nenhum dado pessoal de paciente**: só `patientRef`, um identificador interno opaco definido pela AACD. Retenção e exclusão: [OPERACAO.md](OPERACAO.md#retenção-e-exclusão-de-dados).
 
 ## 5. Telas
 
 Área pública (páginas estáticas): início, como participar, cadastro de parceiro, entrar, recuperar/redefinir senha.
-Aplicação autenticada (`/app.html`, navegação por hash, menu conforme perfis):
+Aplicação autenticada (`/plataforma.html`, navegação por hash, menu conforme perfis):
 - AACD: Painel, Demandas (lista + nova), Detalhe da demanda (requisitos, arquivos, correspondência e atribuição, produção, inspeção, entrega, histórico), Produção, Qualidade, Parceiros e credenciamento (lista + detalhe), Inventário da rede, Protocolos (lista + detalhe de versões), Relatórios.
 - Parceiro: Painel, Organização e equipe, Impressoras, Disponibilidade, Trabalhos (solicitações, ativos, histórico) e Detalhe do trabalho.
 - Administração: Parceiros e credenciamento (página inicial do administrador, filtrada nos cadastros aguardando aprovação), Inventário da rede, Usuários, Instituições, Configurações, Auditoria, Relatórios.
@@ -202,10 +202,12 @@ java -jar target/hub-aacd.jar    # sobe em http://localhost:8080 (lê .env)
 ```
 
 ```
-src/main/java/hub/...        backend por módulo (auth, orgs, protocols, demands, matching, reports, admin, files, audit, common)
-src/main/resources/public/   frontend (HTML, CSS, JS)
-src/test/java/hub/...        testes unitários (regras puras) e de integração (HTTP + MongoDB real)
-docs/                        especificação, arquitetura/ADRs, API, operação, rastreabilidade
+html/ css/ javascript/ imagens/   frontend (páginas, estilos, scripts e imagens)
+java/hub/...                      backend por módulo (autenticacao, parceiros, protocolos, demandas, recomendacao, relatorios, administracao, arquivos, auditoria, comum)
+api/hub/api/                      API REST e filtros HTTP
+banco/hub/banco/                  acesso ao MongoDB e dados de demonstração
+testes/hub/...                    testes unitários (regras puras) e de integração (HTTP + MongoDB real)
+documentacao/                     especificação, arquitetura/ADRs, API, operação, rastreabilidade
 ```
 
 ## 7. Limites (Boundaries)

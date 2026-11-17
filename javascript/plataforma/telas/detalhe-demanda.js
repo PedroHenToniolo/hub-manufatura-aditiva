@@ -3,8 +3,8 @@ import { get, post, upload } from '../../api.js';
 import {
   h, mount, loading, errorState, alertBox, badge, label, table, formatDay, formatDateTime, bytes, fileLink,
   field, formDialog, toast, isOverdue, empty, focusTitle, NOT_INFORMED, volumeText,
-} from '../../ui.js';
-import { runAction } from './demand-actions.js';
+} from '../../interface.js';
+import { runAction } from './acoes-demanda.js';
 
 export async function render(view, ctx) {
   mount(view, loading('Carregando demanda…'));

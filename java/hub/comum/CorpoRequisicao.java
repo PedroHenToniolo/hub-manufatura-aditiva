@@ -1,4 +1,4 @@
-package hub.common;
+package hub.comum;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -16,27 +16,27 @@ import java.util.regex.Pattern;
  * como {"$ne": null} no lugar de uma string vira erro, nunca chega a uma consulta.
  * Erros são acumulados e lançados juntos em {@link #validate()}.
  */
-public final class Body {
+public final class CorpoRequisicao {
     private static final Pattern EMAIL = Pattern.compile("^[^@\\s]{1,64}@[^@\\s]{1,190}\\.[^@\\s]{2,}$");
 
     private final Map<String, Object> data;
     private final Map<String, String> errors;
     private final String prefix;
 
-    private Body(Map<String, Object> data, Map<String, String> errors, String prefix) {
+    private CorpoRequisicao(Map<String, Object> data, Map<String, String> errors, String prefix) {
         this.data = data;
         this.errors = errors;
         this.prefix = prefix;
     }
 
-    public static Body parse(String json) {
-        if (json == null || json.isBlank()) return new Body(Map.of(), new LinkedHashMap<>(), "");
+    public static CorpoRequisicao parse(String json) {
+        if (json == null || json.isBlank()) return new CorpoRequisicao(Map.of(), new LinkedHashMap<>(), "");
         try {
             Object parsed = Json.MAPPER.readValue(json, Object.class);
-            if (!(parsed instanceof Map<?, ?>)) throw ApiException.badRequest("O corpo da requisição deve ser um objeto JSON.");
-            return new Body(Json.MAPPER.convertValue(parsed, new TypeReference<Map<String, Object>>() {}), new LinkedHashMap<>(), "");
+            if (!(parsed instanceof Map<?, ?>)) throw ExcecaoApi.badRequest("O corpo da requisição deve ser um objeto JSON.");
+            return new CorpoRequisicao(Json.MAPPER.convertValue(parsed, new TypeReference<Map<String, Object>>() {}), new LinkedHashMap<>(), "");
         } catch (JsonProcessingException e) {
-            throw ApiException.badRequest("JSON inválido.");
+            throw ExcecaoApi.badRequest("JSON inválido.");
         }
     }
 
@@ -158,28 +158,28 @@ public final class Body {
     }
 
     /** Objeto aninhado; ausente = objeto vazio (os campos obrigatórios dele acusam erro). */
-    public Body child(String field) {
+    public CorpoRequisicao child(String field) {
         Object raw = data.get(field);
         if (raw != null && !(raw instanceof Map<?, ?>)) error(field, "Deve ser um objeto.");
         Map<String, Object> sub = raw instanceof Map<?, ?> m ? castMap(m) : Map.of();
-        return new Body(sub, errors, prefix + field + ".");
+        return new CorpoRequisicao(sub, errors, prefix + field + ".");
     }
 
     /** Lista de objetos aninhados. */
-    public List<Body> children(String field, int maxItems) {
+    public List<CorpoRequisicao> children(String field, int maxItems) {
         Object raw = data.get(field);
         if (raw == null) return List.of();
         if (!(raw instanceof List<?> list) || list.size() > maxItems) {
             error(field, "Lista inválida (máximo " + maxItems + " itens).");
             return List.of();
         }
-        List<Body> out = new ArrayList<>();
+        List<CorpoRequisicao> out = new ArrayList<>();
         for (int i = 0; i < list.size(); i++) {
             if (!(list.get(i) instanceof Map<?, ?> m)) {
                 error(field, "Itens inválidos.");
                 return List.of();
             }
-            out.add(new Body(castMap(m), errors, prefix + field + "[" + i + "]."));
+            out.add(new CorpoRequisicao(castMap(m), errors, prefix + field + "[" + i + "]."));
         }
         return out;
     }
@@ -188,7 +188,7 @@ public final class Body {
     public void reject(String field, String message) { errors.putIfAbsent(prefix + field, message); }
 
     public void validate() {
-        if (!errors.isEmpty()) throw ApiException.validation(errors);
+        if (!errors.isEmpty()) throw ExcecaoApi.validation(errors);
     }
 
     private void errorIfAbsent(String field, String message) { errors.putIfAbsent(prefix + field, message); }

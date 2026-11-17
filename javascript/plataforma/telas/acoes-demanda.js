@@ -1,6 +1,6 @@
 // Diálogos das transições da demanda. Cada um coleta exatamente o que o servidor exige.
 import { post } from '../../api.js';
-import { h, field, formDialog, todayIso, intOrNull, toast, label } from '../../ui.js';
+import { h, field, formDialog, todayIso, intOrNull, toast, label } from '../../interface.js';
 
 const DANGER = new Set(['CANCEL', 'REJECT', 'REFUSE', 'WITHDRAW', 'RETURN']);
 

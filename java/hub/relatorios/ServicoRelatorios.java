@@ -1,17 +1,17 @@
-package hub.reports;
+package hub.relatorios;
 
 import com.mongodb.client.model.Accumulators;
 import com.mongodb.client.model.Aggregates;
-import hub.auth.CurrentUser;
-import hub.auth.Permission;
-import hub.auth.Role;
-import hub.common.ApiException;
-import hub.common.Db;
-import hub.common.Time;
-import hub.demands.DemandStatus;
-import hub.demands.DemandViews;
-import hub.demands.Priority;
-import hub.matching.MatchingService;
+import hub.autenticacao.Perfil;
+import hub.autenticacao.Permissao;
+import hub.autenticacao.UsuarioAtual;
+import hub.banco.BancoDados;
+import hub.comum.ExcecaoApi;
+import hub.comum.Tempo;
+import hub.demandas.Prioridade;
+import hub.demandas.StatusDemanda;
+import hub.demandas.VisoesDemanda;
+import hub.recomendacao.ServicoRecomendacao;
 import org.bson.Document;
 import org.bson.conversions.Bson;
 import org.bson.types.ObjectId;
@@ -28,24 +28,24 @@ import static com.mongodb.client.model.Sorts.ascending;
 import static com.mongodb.client.model.Sorts.descending;
 
 /** Painéis e relatórios operacionais (somente dados agregados, sem referência de paciente). */
-public final class ReportService {
+public final class ServicoRelatorios {
     private static final List<String> CLOSED = List.of("CONCLUIDA", "CANCELADA", "ENTREGA_REGISTRADA");
-    private final Db db;
+    private final BancoDados db;
 
-    public ReportService(Db db) { this.db = db; }
+    public ServicoRelatorios(BancoDados db) { this.db = db; }
 
-    public Document aacdDashboard(CurrentUser user) {
-        Permission.DASHBOARD_AACD.require(user);
-        String today = LocalDate.now(MatchingService.ZONE).toString();
-        String week = LocalDate.now(MatchingService.ZONE).plusDays(7).toString();
+    public Document aacdDashboard(UsuarioAtual user) {
+        Permissao.DASHBOARD_AACD.require(user);
+        String today = LocalDate.now(ServicoRecomendacao.ZONE).toString();
+        String week = LocalDate.now(ServicoRecomendacao.ZONE).plusDays(7).toString();
         Map<String, Object> byStatus = new LinkedHashMap<>();
         Map<String, Integer> counts = countBy(db.demands, null, "$status");
-        for (DemandStatus s : DemandStatus.values()) {
+        for (StatusDemanda s : StatusDemanda.values()) {
             byStatus.put(s.name(), new Document("label", s.label).append("count", counts.getOrDefault(s.name(), 0)));
         }
         Map<String, Integer> priorityCounts = countBy(db.demands, nin("status", CLOSED), "$priority");
         Map<String, Object> byPriority = new LinkedHashMap<>();
-        for (Priority p : Priority.values()) {
+        for (Prioridade p : Prioridade.values()) {
             byPriority.put(p.name(), new Document("label", p.label).append("count", priorityCounts.getOrDefault(p.name(), 0)));
         }
         Bson open = nin("status", CLOSED);
@@ -54,9 +54,9 @@ public final class ReportService {
         return new Document("byStatus", byStatus).append("byPriority", byPriority)
                 .append("overdue", db.demands.countDocuments(and(open, lt("dueDate", today))))
                 .append("dueSoon", db.demands.find(and(open, gte("dueDate", today), lte("dueDate", week)))
-                        .projection(projection).sort(ascending("dueDate")).limit(8).map(DemandViews::labels).into(new ArrayList<>()))
+                        .projection(projection).sort(ascending("dueDate")).limit(8).map(VisoesDemanda::labels).into(new ArrayList<>()))
                 .append("urgent", db.demands.find(and(open, eq("priority", "URGENTE")))
-                        .projection(projection).sort(ascending("dueDate")).limit(8).map(DemandViews::labels).into(new ArrayList<>()))
+                        .projection(projection).sort(ascending("dueDate")).limit(8).map(VisoesDemanda::labels).into(new ArrayList<>()))
                 .append("capacity", new Document("approvedPartners", db.organizations.countDocuments(
                                 and(eq("kind", "PARTNER"), eq("accreditation.status", "APROVADO"))))
                         .append("acceptingPartners", db.organizations.countDocuments(and(eq("kind", "PARTNER"),
@@ -74,12 +74,12 @@ public final class ReportService {
                         .append("readyToComplete", db.demands.countDocuments(eq("status", "ENTREGA_REGISTRADA"))));
     }
 
-    public Document partnerDashboard(CurrentUser user) {
-        if (!user.has(Role.PARTNER) || user.organizationId() == null) throw ApiException.forbidden();
+    public Document partnerDashboard(UsuarioAtual user) {
+        if (!user.has(Perfil.PARTNER) || user.organizationId() == null) throw ExcecaoApi.forbidden();
         ObjectId org = user.organizationId();
         Document organization = db.organizations.find(eq("_id", org))
                 .projection(new Document("name", 1).append("accreditation", 1).append("availability", 1)).first();
-        if (organization == null) throw ApiException.forbidden();
+        if (organization == null) throw ExcecaoApi.forbidden();
         Document accreditation = organization.get("accreditation", Document.class);
         List<Document> decisions = accreditation.getList("decisions", Document.class, List.of());
         Map<String, Integer> jobs = countBy(db.demands, eq("assignedOrgId", org), "$status");
@@ -99,20 +99,20 @@ public final class ReportService {
                         .append("reserved", db.printers.countDocuments(and(eq("organizationId", org), ne("reservedFor", null)))));
     }
 
-    public Document operational(CurrentUser user, LocalDate from, LocalDate to) {
-        Permission.REPORTS_VIEW.require(user);
-        LocalDate start = from == null ? LocalDate.now(MatchingService.ZONE).minusMonths(6).withDayOfMonth(1) : from;
-        LocalDate end = to == null ? LocalDate.now(MatchingService.ZONE) : to;
-        if (end.isBefore(start)) throw ApiException.badRequest("A data final deve ser posterior à inicial.");
-        Date startAt = Time.startOfDay(start);
-        Date endAt = Time.endOfDayExclusive(end);
+    public Document operational(UsuarioAtual user, LocalDate from, LocalDate to) {
+        Permissao.REPORTS_VIEW.require(user);
+        LocalDate start = from == null ? LocalDate.now(ServicoRecomendacao.ZONE).minusMonths(6).withDayOfMonth(1) : from;
+        LocalDate end = to == null ? LocalDate.now(ServicoRecomendacao.ZONE) : to;
+        if (end.isBefore(start)) throw ExcecaoApi.badRequest("A data final deve ser posterior à inicial.");
+        Date startAt = Tempo.startOfDay(start);
+        Date endAt = Tempo.endOfDayExclusive(end);
 
         List<Document> created = monthly("createdAt", startAt, endAt);
         List<Document> completed = monthly("completedAt", startAt, endAt);
         List<Document> completedDocs = db.demands.find(and(gte("completedAt", startAt), lt("completedAt", endAt)))
                 .projection(new Document("dueDate", 1).append("completedAt", 1).append("openedAt", 1)).into(new ArrayList<>());
         long onTime = completedDocs.stream().filter(d -> d.getString("dueDate") != null && !d.getDate("completedAt").toInstant()
-                .atZone(MatchingService.ZONE).toLocalDate().isAfter(LocalDate.parse(d.getString("dueDate")))).count();
+                .atZone(ServicoRecomendacao.ZONE).toLocalDate().isAfter(LocalDate.parse(d.getString("dueDate")))).count();
         double avgDays = completedDocs.stream().filter(d -> d.getDate("openedAt") != null)
                 .mapToDouble(d -> (d.getDate("completedAt").getTime() - d.getDate("openedAt").getTime()) / 86_400_000.0)
                 .average().orElse(0);

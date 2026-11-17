@@ -1,5 +1,5 @@
 import { get } from '../api.js';
-import { h, mount } from '../ui.js';
+import { h, mount } from '../interface.js';
 
 const target = document.getElementById('overview');
 const row = (term, value, kind) => h('div', { class: kind ? 'is-' + kind : null }, h('dt', { text: term }), h('dd', { text: value }));

@@ -1,6 +1,6 @@
-package hub.matching;
+package hub.recomendacao;
 
-import hub.matching.Matcher.*;
+import hub.recomendacao.Recomendador.*;
 import org.bson.types.ObjectId;
 import org.junit.jupiter.api.Test;
 
@@ -9,7 +9,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class MatcherTest {
+class RecomendadorTeste {
 
     static final LocalDate TODAY = LocalDate.of(2026, 10, 26);
     static final GeoPoint AACD = new GeoPoint(-23.5935, -46.6566);
@@ -28,7 +28,7 @@ class MatcherTest {
 
     @Test
     void compatibleCandidateIsRankedWithExplanation() {
-        MatchResult r = Matcher.match(FDM_PETG, List.of(candidate("FabLab A")), WEIGHTS, AACD, 60);
+        MatchResult r = Recomendador.match(FDM_PETG, List.of(candidate("FabLab A")), WEIGHTS, AACD, 60);
         assertEquals(1, r.ranked().size());
         Ranked top = r.ranked().get(0);
         assertTrue(top.score() > 0 && top.score() <= 100);
@@ -39,7 +39,7 @@ class MatcherTest {
     @Test
     void notAccreditedIsExcludedWithReason() {
         Candidate c = with(candidate("Pendente"), b -> b.accreditation("EM_ANALISE"));
-        MatchResult r = Matcher.match(FDM_PETG, List.of(c), WEIGHTS, AACD, 60);
+        MatchResult r = Recomendador.match(FDM_PETG, List.of(c), WEIGHTS, AACD, 60);
         assertTrue(r.ranked().isEmpty());
         assertTrue(r.excluded().get(0).reasons().get(0).contains("Credenciamento não vigente"));
     }
@@ -47,7 +47,7 @@ class MatcherTest {
     @Test
     void missingMaterialExcludes() {
         Candidate c = with(candidate("Só PLA"), b -> b.materials(List.of("PLA")));
-        MatchResult r = Matcher.match(FDM_PETG, List.of(c), WEIGHTS, AACD, 60);
+        MatchResult r = Recomendador.match(FDM_PETG, List.of(c), WEIGHTS, AACD, 60);
         assertTrue(r.ranked().isEmpty());
         assertTrue(r.excluded().get(0).reasons().stream().anyMatch(s -> s.contains("PETG")));
     }
@@ -55,14 +55,14 @@ class MatcherTest {
     @Test
     void wrongTechnologyExcludes() {
         Candidate c = with(candidate("Resina"), b -> b.technology("SLA"));
-        assertTrue(Matcher.match(FDM_PETG, List.of(c), WEIGHTS, AACD, 60).ranked().isEmpty());
+        assertTrue(Recomendador.match(FDM_PETG, List.of(c), WEIGHTS, AACD, 60).ranked().isEmpty());
     }
 
     @Test
     void tooSmallBuildVolumeExcludesButRotationIsAllowed() {
         Candidate small = with(candidate("Pequena"), b -> b.volume(new Volume(120, 120, 120)));
         Candidate rotated = with(candidate("Rotacionada"), b -> b.volume(new Volume(80, 160, 100)));
-        MatchResult r = Matcher.match(FDM_PETG, List.of(small, rotated), WEIGHTS, AACD, 60);
+        MatchResult r = Recomendador.match(FDM_PETG, List.of(small, rotated), WEIGHTS, AACD, 60);
         assertEquals(List.of("Rotacionada"), r.ranked().stream().map(x -> x.candidate().orgName()).toList());
     }
 
@@ -71,7 +71,7 @@ class MatcherTest {
         Candidate reserved = with(candidate("Reservada"), b -> b.reserved(true));
         Candidate maintenance = with(candidate("Manutenção"), b -> b.printerStatus("MANUTENCAO"));
         Candidate paused = with(candidate("Pausado"), b -> b.accepting(false));
-        MatchResult r = Matcher.match(FDM_PETG, List.of(reserved, maintenance, paused), WEIGHTS, AACD, 60);
+        MatchResult r = Recomendador.match(FDM_PETG, List.of(reserved, maintenance, paused), WEIGHTS, AACD, 60);
         assertTrue(r.ranked().isEmpty());
         assertEquals(3, r.excluded().size());
     }
@@ -80,7 +80,7 @@ class MatcherTest {
     void closerAndLessLoadedPartnerRanksFirst() {
         Candidate near = with(candidate("Perto"), b -> b.location(-23.60, -46.66));
         Candidate farAndBusy = with(candidate("Longe"), b -> b.location(-23.70, -46.30).activeJobs(3));
-        MatchResult r = Matcher.match(FDM_PETG, List.of(farAndBusy, near), WEIGHTS, AACD, 60);
+        MatchResult r = Recomendador.match(FDM_PETG, List.of(farAndBusy, near), WEIGHTS, AACD, 60);
         assertEquals("Perto", r.ranked().get(0).candidate().orgName());
     }
 
@@ -88,7 +88,7 @@ class MatcherTest {
     void leadTimeLongerThanDeadlineLowersScoreAndIsExplained() {
         Candidate fast = with(candidate("Rápido"), b -> b.leadTime(5));
         Candidate slow = with(candidate("Lento"), b -> b.leadTime(40));
-        MatchResult r = Matcher.match(FDM_PETG, List.of(slow, fast), WEIGHTS, AACD, 60);
+        MatchResult r = Recomendador.match(FDM_PETG, List.of(slow, fast), WEIGHTS, AACD, 60);
         assertEquals("Rápido", r.ranked().get(0).candidate().orgName());
         Ranked lento = r.ranked().get(1);
         assertTrue(lento.breakdown().stream().anyMatch(b -> b.explanation().contains("excede")));
@@ -97,7 +97,7 @@ class MatcherTest {
     @Test
     void missingLocationGetsNeutralScoreAndWarning() {
         Candidate c = with(candidate("Sem local"), b -> b.location(null, null));
-        CriterionScore prox = Matcher.match(FDM_PETG, List.of(c), WEIGHTS, AACD, 60).ranked().get(0)
+        CriterionScore prox = Recomendador.match(FDM_PETG, List.of(c), WEIGHTS, AACD, 60).ranked().get(0)
                 .breakdown().stream().filter(b -> b.criterion().equals("proximity")).findFirst().orElseThrow();
         assertEquals(0.5, prox.value());
         assertTrue(prox.explanation().contains("não informada"));
@@ -105,7 +105,7 @@ class MatcherTest {
 
     @Test
     void emptyResultWhenNoCandidates() {
-        MatchResult r = Matcher.match(FDM_PETG, List.of(), WEIGHTS, AACD, 60);
+        MatchResult r = Recomendador.match(FDM_PETG, List.of(), WEIGHTS, AACD, 60);
         assertTrue(r.ranked().isEmpty());
         assertTrue(r.excluded().isEmpty());
     }
@@ -114,8 +114,8 @@ class MatcherTest {
     void rankingIsDeterministicOnTies() {
         Candidate b = candidate("Bravo");
         Candidate a = with(candidate("Alfa"), x -> x.location(b.lat(), b.lng()));
-        MatchResult first = Matcher.match(FDM_PETG, List.of(b, a), WEIGHTS, AACD, 60);
-        MatchResult second = Matcher.match(FDM_PETG, List.of(a, b), WEIGHTS, AACD, 60);
+        MatchResult first = Recomendador.match(FDM_PETG, List.of(b, a), WEIGHTS, AACD, 60);
+        MatchResult second = Recomendador.match(FDM_PETG, List.of(a, b), WEIGHTS, AACD, 60);
         assertEquals("Alfa", first.ranked().get(0).candidate().orgName());
         assertEquals(first.ranked().stream().map(x -> x.candidate().orgName()).toList(),
                 second.ranked().stream().map(x -> x.candidate().orgName()).toList());
@@ -125,7 +125,7 @@ class MatcherTest {
     void requirementsLeftBlankDoNotFilter() {
         Criteria open = new Criteria(null, List.of(), null, null, TODAY);
         Candidate c = with(candidate("Qualquer"), b -> b.technology("SLA").materials(List.of("RESINA")));
-        assertEquals(1, Matcher.match(open, List.of(c), WEIGHTS, AACD, 60).ranked().size());
+        assertEquals(1, Recomendador.match(open, List.of(c), WEIGHTS, AACD, 60).ranked().size());
     }
 
     /** Builder só de teste para variar um campo por vez. */

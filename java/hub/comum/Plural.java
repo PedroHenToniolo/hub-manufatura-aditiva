@@ -1,4 +1,4 @@
-package hub.common;
+package hub.comum;
 
 /** Concordância de número nas mensagens: "1 impressora ativa", "3 impressoras ativas", "0 dias". */
 public final class Plural {

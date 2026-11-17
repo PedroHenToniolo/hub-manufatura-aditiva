@@ -1,12 +1,12 @@
-package hub.matching;
+package hub.recomendacao;
 
 import com.mongodb.client.model.Accumulators;
 import com.mongodb.client.model.Aggregates;
-import hub.admin.Settings;
-import hub.common.Db;
-import hub.demands.DemandRules;
-import hub.demands.DemandStatus;
-import hub.matching.Matcher.*;
+import hub.administracao.Parametros;
+import hub.banco.BancoDados;
+import hub.demandas.RegrasDemanda;
+import hub.demandas.StatusDemanda;
+import hub.recomendacao.Recomendador.*;
 import org.bson.Document;
 import org.bson.types.ObjectId;
 
@@ -16,33 +16,33 @@ import java.util.*;
 
 import static com.mongodb.client.model.Filters.*;
 
-/** Monta os candidatos a partir do banco e aplica o {@link Matcher}. */
-public final class MatchingService {
-    public static final ZoneId ZONE = hub.common.Time.ZONE;
+/** Monta os candidatos a partir do banco e aplica o {@link Recomendador}. */
+public final class ServicoRecomendacao {
+    public static final ZoneId ZONE = hub.comum.Tempo.ZONE;
     public static final String NOTE = "Recomendação por regras fixas e configuráveis. Não é inteligência artificial. "
             + "A atribuição é decisão da equipe AACD e só vale após o aceite do parceiro.";
 
-    private final Db db;
-    private final Settings settings;
+    private final BancoDados db;
+    private final Parametros settings;
 
-    public MatchingService(Db db, Settings settings) {
+    public ServicoRecomendacao(BancoDados db, Parametros settings) {
         this.db = db;
         this.settings = settings;
     }
 
     public MatchResult match(Document demand) {
-        return Matcher.match(criteria(demand), candidates(), settings.weights(), settings.deliveryPoint(),
+        return Recomendador.match(criteria(demand), candidates(), settings.weights(), settings.deliveryPoint(),
                 settings.proximityRadiusKm());
     }
 
     public static Criteria criteria(Document demand) {
         Document protocol = demand.get("protocol", Document.class);
         Document snapshot = protocol == null ? null : protocol.get("snapshot", Document.class);
-        Document req = DemandRules.effectiveRequirements(demand.get("requirements", Document.class),
+        Document req = RegrasDemanda.effectiveRequirements(demand.get("requirements", Document.class),
                 snapshot == null ? null : snapshot.get("requirements", Document.class));
         String due = demand.getString("dueDate");
         return new Criteria(req.getString("technology"), req.getList("materials", String.class, List.of()),
-                Settings.toVolume(req.get("minVolume")), due == null ? null : LocalDate.parse(due), LocalDate.now(ZONE));
+                Parametros.toVolume(req.get("minVolume")), due == null ? null : LocalDate.parse(due), LocalDate.now(ZONE));
     }
 
     public Document toApi(MatchResult r, Document demand) {
@@ -95,13 +95,13 @@ public final class MatchingService {
                     org.getString("city"), load.getOrDefault(org.getObjectId("_id"), 0),
                     p.getObjectId("_id"), p.getString("name"), p.getString("status"), p.get("reservedFor") != null,
                     p.getString("technology"), p.getList("materials", String.class, List.of()),
-                    Settings.toVolume(p.get("buildVolume"))));
+                    Parametros.toVolume(p.get("buildVolume"))));
         });
         return out;
     }
 
     private Map<ObjectId, Integer> activeJobsByOrg() {
-        List<String> active = DemandStatus.WITH_PARTNER;
+        List<String> active = StatusDemanda.WITH_PARTNER;
         Map<ObjectId, Integer> load = new HashMap<>();
         db.demands.aggregate(List.of(
                 Aggregates.match(and(in("status", active), ne("assignedOrgId", null))),

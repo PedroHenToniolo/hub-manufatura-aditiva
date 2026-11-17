@@ -1,5 +1,45 @@
 # Relatório de entrega
 
+## Atualização de 17/11/2026: pastas por tipo e nomes em português
+
+- **Uma pasta por tipo na raiz**: `html/`, `css/`, `javascript/`, `imagens/`, `java/`, `api/`, `banco/`, `testes/` e `documentacao/`. A pasta `src/` deixou de existir. O `pom.xml` aponta o código para `java/` (com `api/` e `banco/` como fontes extras, pelo build-helper-maven-plugin), os testes para `testes/` e monta o site a partir das pastas do frontend; `Dockerfile`, CI e `knip.json` acompanham.
+- **Endereços do site**: seguem as pastas. `/js/...` virou `/javascript/...`, `/img/marca.svg` virou `/imagens/marca.svg` e a área logada `/app.html` virou `/plataforma.html`. `/css/base.css` e as páginas públicas não mudaram. Links salvos para `/app.html` deixam de funcionar.
+- **Pacotes Java**: `auth` → `autenticacao`, `orgs` → `parceiros`, `protocols` → `protocolos`, `demands` → `demandas`, `matching` → `recomendacao`, `reports` → `relatorios`, `admin` → `administracao`, `audit` → `auditoria`, `files` → `arquivos`, `common` → `comum`, `web` → `api` e `seed` → `banco` (que recebe também `Db`, antes em `common`).
+- **Classes Java** (nome antigo → novo; as entradas anteriores deste relatório mantêm os nomes da época):
+
+  | Antes | Agora | Antes | Agora |
+  |---|---|---|---|
+  | `App` | `Aplicacao` | `Config` | `Configuracao` |
+  | `AdminService` | `ServicoAdministracao` | `Settings` | `Parametros` |
+  | `Audit` | `Auditoria` | `AuthService` | `ServicoAutenticacao` |
+  | `CurrentUser` | `UsuarioAtual` | `Mailer` | `EnviadorEmail` |
+  | `PasswordHasher` | `GeradorHashSenha` | `Permission` | `Permissao` |
+  | `Role` | `Perfil` | `ApiException` | `ExcecaoApi` |
+  | `Body` | `CorpoRequisicao` | `Db` | `BancoDados` |
+  | `FieldCipher` | `CifraCampo` | `Ids` | `Identificadores` |
+  | `Page` | `Pagina` | `RateLimiter` | `LimitadorTaxa` |
+  | `RequestContext` | `ContextoRequisicao` | `Time` | `Tempo` |
+  | `DemandAction` | `AcaoDemanda` | `DemandRules` | `RegrasDemanda` |
+  | `DemandService` | `ServicoDemandas` | `DemandStateMachine` | `MaquinaEstadosDemanda` |
+  | `DemandStatus` | `StatusDemanda` | `DemandViews` | `VisoesDemanda` |
+  | `DemandWorkflow` | `FluxoDemanda` | `InspectionRules` | `RegrasInspecao` |
+  | `Priority` | `Prioridade` | `FileAccess` | `AcessoArquivo` |
+  | `FileStore` | `ArmazenamentoArquivos` | `Matcher` | `Recomendador` |
+  | `MatchingService` | `ServicoRecomendacao` | `Accreditation` | `Credenciamento` |
+  | `Contacts` | `Contatos` | `NetworkService` | `ServicoRede` |
+  | `PartnerGate` | `BloqueioParceiro` | `PartnerService` | `ServicoParceiros` |
+  | `Precheck` | `PreVerificacao` | `ProtocolRules` | `RegrasProtocolo` |
+  | `ProtocolService` | `ServicoProtocolos` | `ReportService` | `ServicoRelatorios` |
+  | `DemoSeeder` | `DadosDemonstracao` | `ApiRoutes` | `RotasApi` |
+  | `HttpSetup` | `ConfiguracaoHttp` | | |
+
+  `Json`, `Plural` e `Web` mantiveram o nome. Métodos, campos, valores de enum, o JSON da API e as coleções do banco não mudaram.
+- **Testes**: terminam em `Teste` (o Surefire foi configurado para esse padrão). Os de unidade seguem o nome da classe testada (`MatcherTest` → `RecomendadorTeste`); os de integração: `AccessControlApiTest` → `ControleAcessoApiTeste`, `AuthApiTest` → `AutenticacaoApiTeste`, `ContactEncryptionApiTest` → `CriptografiaContatosApiTeste`, `DemandFlowApiTest` → `FluxoDemandaApiTeste`, `PartnerFlowApiTest` → `FluxoParceiroApiTeste`, `RouteProtectionApiTest` → `ProtecaoRotasApiTeste`, e a base `ApiTestBase` → `BaseTesteApi`.
+- **JavaScript**: `ui.js` → `interface.js`, `printer-fields.js` → `campos-impressora.js`, `app/main.js` → `plataforma/principal.js`; em `app/views/` (agora `plataforma/telas/`): `account` → `conta`, `admin` → `administracao`, `demands` → `demandas`, `demand-detail` → `detalhe-demanda`, `demand-actions` → `acoes-demanda`, `network` → `rede`, `partner` → `parceiro`, `protocols` → `protocolos`; em `public/` (agora `publico/`): `home` → `inicio`, `auth-pages` → `paginas-autenticacao`.
+- **Documentação**: `docs/` → `documentacao/`, com `ARCHITECTURE` → `ARQUITETURA`, `DELIVERY` → `ENTREGA`, `OPERATIONS` → `OPERACAO`, `SPEC` → `ESPECIFICACAO` e `TRACEABILITY` → `RASTREABILIDADE`.
+- **Não mudou**: pacote raiz `hub`, `hub-aacd.jar`, banco `hub_aacd`, rotas `/api/...` e o endereço <https://hub-manufatura-aditiva.vercel.app>.
+- **Verificação**: `mvn test` com 157 testes passando, o mesmo número de antes da mudança; `mvn package` gera o `hub-aacd.jar` com `hub.Aplicacao` como classe principal; imports do JavaScript e links internos das páginas conferidos contra os arquivos empacotados; `node --check` sem erros. Não verificados nesta máquina: o build da imagem Docker (Docker parado) e o Knip (não instalado).
+
 ## Atualização de 16/11/2026: rodapé removido
 
 - **Páginas públicas sem rodapé**: a linha com o nome, a descrição e as instituições saiu da página inicial, de "Como participar" e do cadastro de parceiro, a pedido do responsável pelo projeto. A regra de estilo `.footer` foi removida junto. O nome com a descrição continua na aba da página inicial.
@@ -57,7 +97,7 @@ Revisão das páginas públicas e da área logada em computador (1440 px) e celu
 
 ## Atualização de 02/11/2026: preparação para o Vercel
 
-- **Passo a passo** para publicar uma demonstração no Vercel (Container Runtime, a partir do `Dockerfile`) com o banco no MongoDB Atlas: [OPERATIONS.md](OPERATIONS.md#publicar-no-vercel-demonstração).
+- **Passo a passo** para publicar uma demonstração no Vercel (Container Runtime, a partir do `Dockerfile`) com o banco no MongoDB Atlas: [OPERACAO.md](OPERACAO.md#publicar-no-vercel-demonstração).
 - **`TRUSTED_PROXY=*`**: o Vercel chega à aplicação por endereços internos variáveis e reescreve o `X-Forwarded-For` com o IP do visitante. Sem essa opção, todos os visitantes dividiriam o mesmo limite de tentativas, e cinco senhas erradas bloqueariam a conta para todos. Coberto por testes em `HttpSetupTest`; suíte completa com 139 testes passando.
 - **Limite de envio**: no Vercel, `UPLOAD_MAX_MB=4`, porque a plataforma recusa requisições acima de 4,5 MB.
 - **Demonstração publicada** em <https://hub-manufatura-aditiva.vercel.app>: Vercel (plano Hobby, Container Runtime) e banco no MongoDB Atlas (cluster gratuito, AWS `us-east-1`, projeto separado). Conferidos no navegador: build do `Dockerfile`, `/api/health`, página inicial com os dados fictícios recém-criados, verificação de origem no login (resposta 401 para credenciais inexistentes, não 403) e cabeçalhos HSTS e CSP. O login com a senha de demonstração fica para o responsável conferir, porque a senha só ele conhece.
@@ -106,7 +146,7 @@ Linguagens: Java (backend) e HTML/CSS/JavaScript puro (frontend). Python não fo
 
 ## 3. O que **não** foi verificado ou publicado
 
-- **Publicação**: só a demonstração no Vercel, com dados fictícios (ver atualização de 02/11/2026). Uso real exige a lista de [OPERATIONS.md](OPERATIONS.md#implantação) e autorização da AACD.
+- **Publicação**: só a demonstração no Vercel, com dados fictícios (ver atualização de 02/11/2026). Uso real exige a lista de [OPERACAO.md](OPERACAO.md#implantação) e autorização da AACD.
 - **Dockerfile**: build e execução conferidos no Vercel em 02/11/2026; não executado nesta máquina, porque o Docker não está instalado.
 - **CI** (`.github/workflows/ci.yml`): escrito, mas o resultado no GitHub não foi conferido; ver a aba Actions.
 - **Envio de e-mail**: **não implementado**. Recuperação de senha e convites funcionam por link gerado pelo administrador/gestor; em `APP_ENV=dev` as mensagens vão para `data/outbox/`.

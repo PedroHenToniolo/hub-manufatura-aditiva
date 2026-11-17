@@ -1,10 +1,10 @@
-package hub.web;
+package hub.api;
 
 import com.mongodb.MongoWriteException;
-import hub.auth.AuthService;
-import hub.auth.CurrentUser;
-import hub.common.ApiException;
-import hub.common.RequestContext;
+import hub.autenticacao.ServicoAutenticacao;
+import hub.autenticacao.UsuarioAtual;
+import hub.comum.ContextoRequisicao;
+import hub.comum.ExcecaoApi;
 import io.javalin.Javalin;
 import io.javalin.http.Context;
 import io.javalin.http.HandlerType;
@@ -18,7 +18,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /** Filtros transversais: identificação da requisição, cabeçalhos de segurança, CSRF, sessão, erros e log. */
-public final class HttpSetup {
+public final class ConfiguracaoHttp {
     private static final Logger LOG = LoggerFactory.getLogger("hub.http");
     public static final String SESSION_COOKIE = "hub_session";
     public static final String CSRF_HEADER = "X-Requested-With";
@@ -35,16 +35,16 @@ public final class HttpSetup {
             "Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()",
             "Cross-Origin-Opener-Policy", "same-origin");
 
-    private HttpSetup() {}
+    private ConfiguracaoHttp() {}
 
     /**
      * @param trustedProxy IP do proxy reverso; só dele aceitamos X-Forwarded-For (null = sem proxy, "*" = qualquer)
      * @param hsts envia Strict-Transport-Security (quando servido por HTTPS)
      */
-    public static void install(Javalin app, AuthService auth, String publicOrigin, String trustedProxy, boolean hsts) {
+    public static void install(Javalin app, ServicoAutenticacao auth, String publicOrigin, String trustedProxy, boolean hsts) {
         app.before(ctx -> {
             String requestId = UUID.randomUUID().toString().substring(0, 8);
-            RequestContext.set(requestId, clientIp(ctx.req().getRemoteAddr(), ctx.header("X-Forwarded-For"), trustedProxy));
+            ContextoRequisicao.set(requestId, clientIp(ctx.req().getRemoteAddr(), ctx.header("X-Forwarded-For"), trustedProxy));
             ctx.attribute("startNanos", System.nanoTime());
             ctx.header("X-Request-Id", requestId);
             SECURITY_HEADERS.forEach(ctx::header);
@@ -53,7 +53,7 @@ public final class HttpSetup {
             ctx.header("Cache-Control", "no-store");
             if (UNSAFE.contains(ctx.method())) checkCsrf(ctx, publicOrigin);
             String token = ctx.cookie(SESSION_COOKIE);
-            CurrentUser user = auth.authenticate(token);
+            UsuarioAtual user = auth.authenticate(token);
             if (user != null) {
                 ctx.attribute(Web.USER_ATTR, user);
                 ctx.attribute(Web.TOKEN_ATTR, token);
@@ -64,12 +64,12 @@ public final class HttpSetup {
             Long start = ctx.attribute("startNanos");
             if (ctx.path().startsWith("/api/")) {
                 long ms = start == null ? -1 : (System.nanoTime() - start) / 1_000_000;
-                LOG.info("{} {} {} {}ms req={}", ctx.method(), ctx.path(), ctx.statusCode(), ms, RequestContext.requestId());
+                LOG.info("{} {} {} {}ms req={}", ctx.method(), ctx.path(), ctx.statusCode(), ms, ContextoRequisicao.requestId());
             }
-            RequestContext.clear();
+            ContextoRequisicao.clear();
         });
 
-        app.exception(ApiException.class, (e, ctx) -> error(ctx, e.status(), e.code(), e.getMessage(), e.fields()));
+        app.exception(ExcecaoApi.class, (e, ctx) -> error(ctx, e.status(), e.code(), e.getMessage(), e.fields()));
         app.exception(MongoWriteException.class, (e, ctx) -> {
             if (e.getError().getCode() == 11000) error(ctx, 409, "CONFLICT", "Já existe um registro com esses dados.", Map.of());
             else unexpected(ctx, e);
@@ -112,11 +112,11 @@ public final class HttpSetup {
     /** Cabeçalho próprio (não enviável por outro site sem CORS) + Origin, quando presente, igual ao da aplicação. */
     private static void checkCsrf(Context ctx, String publicOrigin) {
         if (!CSRF_VALUE.equals(ctx.header(CSRF_HEADER))) {
-            throw new ApiException(403, "CSRF", "Requisição recusada por segurança. Recarregue a página e tente de novo.");
+            throw new ExcecaoApi(403, "CSRF", "Requisição recusada por segurança. Recarregue a página e tente de novo.");
         }
         String origin = ctx.header("Origin");
         if (origin != null && !origin.equals(publicOrigin) && !origin.equals(ctx.scheme() + "://" + ctx.host())) {
-            throw new ApiException(403, "CSRF", "Requisição recusada: ela veio de um endereço diferente do da plataforma.");
+            throw new ExcecaoApi(403, "CSRF", "Requisição recusada: ela veio de um endereço diferente do da plataforma.");
         }
     }
 
@@ -125,13 +125,13 @@ public final class HttpSetup {
         body.put("code", code);
         body.put("message", message);
         body.put("fields", fields);
-        body.put("requestId", RequestContext.requestId());
+        body.put("requestId", ContextoRequisicao.requestId());
         ctx.status(status).json(Map.of("error", body));
     }
 
     private static void unexpected(Context ctx, Exception e) {
-        LOG.error("Erro inesperado req={} {} {}", RequestContext.requestId(), ctx.method(), ctx.path(), e);
+        LOG.error("Erro inesperado req={} {} {}", ContextoRequisicao.requestId(), ctx.method(), ctx.path(), e);
         error(ctx, 500, "INTERNAL", "Ocorreu um erro no servidor. Tente de novo; se continuar, informe o código "
-                + RequestContext.requestId() + " ao administrador da plataforma.", Map.of());
+                + ContextoRequisicao.requestId() + " ao administrador da plataforma.", Map.of());
     }
 }

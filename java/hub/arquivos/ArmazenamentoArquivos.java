@@ -1,9 +1,9 @@
-package hub.files;
+package hub.arquivos;
 
 import com.mongodb.client.gridfs.model.GridFSFile;
 import com.mongodb.client.gridfs.model.GridFSUploadOptions;
-import hub.common.ApiException;
-import hub.common.Db;
+import hub.banco.BancoDados;
+import hub.comum.ExcecaoApi;
 import org.bson.Document;
 import org.bson.types.ObjectId;
 
@@ -20,11 +20,11 @@ import java.util.Locale;
 import static com.mongodb.client.model.Filters.eq;
 
 /** Arquivos no GridFS com limite de tamanho, lista de extensões e SHA-256 (ADR-004). */
-public final class FileStore {
-    private final Db db;
+public final class ArmazenamentoArquivos {
+    private final BancoDados db;
     private final long maxBytes;
 
-    public FileStore(Db db, long maxBytes) {
+    public ArmazenamentoArquivos(BancoDados db, long maxBytes) {
         this.db = db;
         this.maxBytes = maxBytes;
     }
@@ -33,15 +33,15 @@ public final class FileStore {
 
     /** Grava o arquivo e devolve a referência {fileId, name, sha256, size} para embutir nos registros. */
     public Document store(Incoming file, List<String> allowedExtensions, Document metadata) {
-        if (file == null) throw ApiException.badRequest("Selecione um arquivo.");
+        if (file == null) throw ExcecaoApi.badRequest("Selecione um arquivo.");
         String name = sanitize(file.filename());
         String ext = extension(name);
         if (!allowedExtensions.contains(ext)) {
-            throw ApiException.badRequest("Extensão ." + ext + " não permitida. Aceitas: " + String.join(", ", allowedExtensions) + ".");
+            throw ExcecaoApi.badRequest("Extensão ." + ext + " não permitida. Aceitas: " + String.join(", ", allowedExtensions) + ".");
         }
-        if (file.size() <= 0) throw ApiException.badRequest("Arquivo vazio.");
+        if (file.size() <= 0) throw ExcecaoApi.badRequest("Arquivo vazio.");
         if (file.size() > maxBytes) {
-            throw new ApiException(413, "TOO_LARGE", "Arquivo maior que o limite de " + (maxBytes / 1024 / 1024) + " MB.");
+            throw new ExcecaoApi(413, "TOO_LARGE", "Arquivo maior que o limite de " + (maxBytes / 1024 / 1024) + " MB.");
         }
         MessageDigest sha = sha256();
         try (DigestInputStream in = new DigestInputStream(file.content(), sha)) {
@@ -57,7 +57,7 @@ public final class FileStore {
 
     public GridFSFile find(ObjectId id) {
         GridFSFile f = db.files.find(eq("_id", id)).first();
-        if (f == null) throw ApiException.notFound("Arquivo");
+        if (f == null) throw ExcecaoApi.notFound("Arquivo");
         return f;
     }
 

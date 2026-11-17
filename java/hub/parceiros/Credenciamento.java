@@ -1,18 +1,18 @@
-package hub.orgs;
+package hub.parceiros;
 
-import hub.auth.CurrentUser;
-import hub.auth.Permission;
-import hub.common.ApiException;
+import hub.autenticacao.Permissao;
+import hub.autenticacao.UsuarioAtual;
+import hub.comum.ExcecaoApi;
 import org.bson.types.ObjectId;
 
 import java.util.EnumSet;
 import java.util.Set;
 
-import static hub.orgs.Accreditation.Status.*;
+import static hub.parceiros.Credenciamento.Status.*;
 
-/** Ciclo de credenciamento de parceiros (docs/SPEC.md §3.1). */
-public final class Accreditation {
-    private Accreditation() {}
+/** Ciclo de credenciamento de parceiros (documentacao/ESPECIFICACAO.md §3.1). */
+public final class Credenciamento {
+    private Credenciamento() {}
 
     public enum Status {
         EM_ANALISE("Em análise"), PENDENCIAS("Com pendências"), APROVADO("Aprovado"),
@@ -24,19 +24,19 @@ public final class Accreditation {
 
     public enum Action {
         SUBMIT("Reenviar para análise", null, EM_ANALISE, PENDENCIAS),
-        PENDENCY("Registrar pendência", Permission.ACCREDITATION_PENDENCY, PENDENCIAS, EM_ANALISE),
-        APPROVE("Aprovar credenciamento", Permission.ACCREDITATION_DECIDE, APROVADO, EM_ANALISE),
-        REJECT("Rejeitar", Permission.ACCREDITATION_DECIDE, REJEITADO, EM_ANALISE, PENDENCIAS),
-        SUSPEND("Suspender", Permission.ACCREDITATION_DECIDE, SUSPENSO, APROVADO),
-        REACTIVATE("Reativar", Permission.ACCREDITATION_DECIDE, APROVADO, SUSPENSO);
+        PENDENCY("Registrar pendência", Permissao.ACCREDITATION_PENDENCY, PENDENCIAS, EM_ANALISE),
+        APPROVE("Aprovar credenciamento", Permissao.ACCREDITATION_DECIDE, APROVADO, EM_ANALISE),
+        REJECT("Rejeitar", Permissao.ACCREDITATION_DECIDE, REJEITADO, EM_ANALISE, PENDENCIAS),
+        SUSPEND("Suspender", Permissao.ACCREDITATION_DECIDE, SUSPENSO, APROVADO),
+        REACTIVATE("Reativar", Permissao.ACCREDITATION_DECIDE, APROVADO, SUSPENSO);
 
         public final String label;
         /** null = ação do próprio parceiro. */
-        public final Permission permission;
+        public final Permissao permission;
         public final Status to;
         public final Set<Status> from;
 
-        Action(String label, Permission permission, Status to, Status first, Status... rest) {
+        Action(String label, Permissao permission, Status to, Status first, Status... rest) {
             this.label = label;
             this.permission = permission;
             this.to = to;
@@ -62,14 +62,14 @@ public final class Accreditation {
         };
     }
 
-    public static Status authorize(Action action, Status current, CurrentUser user, ObjectId orgId, boolean precheckPassed) {
+    public static Status authorize(Action action, Status current, UsuarioAtual user, ObjectId orgId, boolean precheckPassed) {
         boolean allowed = action.permission == null ? user.isPartnerOf(orgId) : action.permission.allows(user);
-        if (!allowed) throw ApiException.forbidden();
+        if (!allowed) throw ExcecaoApi.forbidden();
         if (!action.from.contains(current)) {
-            throw ApiException.conflict("Ação \"" + action.label + "\" não é permitida com credenciamento \"" + current.label + "\".");
+            throw ExcecaoApi.conflict("Ação \"" + action.label + "\" não é permitida com credenciamento \"" + current.label + "\".");
         }
         if (action.to == APROVADO && !precheckPassed) {
-            throw ApiException.rule("A pré-verificação automática mais recente tem falhas. Registre pendência para o parceiro corrigir.");
+            throw ExcecaoApi.rule("A pré-verificação automática mais recente tem falhas. Registre pendência para o parceiro corrigir.");
         }
         return action.to;
     }

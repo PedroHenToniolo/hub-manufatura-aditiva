@@ -1,4 +1,4 @@
-package hub.common;
+package hub.banco;
 
 import com.mongodb.client.MongoClient;
 import com.mongodb.client.MongoCollection;
@@ -16,14 +16,14 @@ import java.util.concurrent.TimeUnit;
 
 import static com.mongodb.client.model.Filters.eq;
 
-/** Acesso às coleções e índices (docs/SPEC.md §4). */
-public final class Db {
+/** Acesso às coleções e índices (documentacao/ESPECIFICACAO.md §4). */
+public final class BancoDados {
     public final MongoDatabase database;
     public final MongoCollection<Document> users, sessions, resetTokens, organizations, printers,
             protocols, demands, audit, settings, counters;
     public final GridFSBucket files;
 
-    public Db(MongoClient client, String name) {
+    public BancoDados(MongoClient client, String name) {
         database = client.getDatabase(name);
         users = database.getCollection("users");
         sessions = database.getCollection("sessions");

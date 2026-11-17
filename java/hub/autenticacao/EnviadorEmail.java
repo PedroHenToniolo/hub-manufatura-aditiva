@@ -1,4 +1,4 @@
-package hub.auth;
+package hub.autenticacao;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -15,12 +15,12 @@ import java.util.UUID;
  * mensagem é gravada em arquivo na caixa de saída local; fora de dev ela não é enviada e o
  * administrador deve gerar o link pela tela de usuários. O conteúdo nunca vai para o log.
  */
-public final class Mailer {
-    private static final Logger LOG = LoggerFactory.getLogger(Mailer.class);
+public final class EnviadorEmail {
+    private static final Logger LOG = LoggerFactory.getLogger(EnviadorEmail.class);
     private final Path outboxDir;
 
     /** @param outboxDir pasta da caixa de saída; null desativa a gravação. */
-    public Mailer(Path outboxDir) { this.outboxDir = outboxDir; }
+    public EnviadorEmail(Path outboxDir) { this.outboxDir = outboxDir; }
 
     public boolean send(String to, String subject, String body) {
         if (outboxDir == null) {

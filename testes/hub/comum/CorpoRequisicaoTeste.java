@@ -1,4 +1,4 @@
-package hub.common;
+package hub.comum;
 
 import org.junit.jupiter.api.Test;
 
@@ -7,13 +7,13 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class BodyTest {
+class CorpoRequisicaoTeste {
 
     enum Prioridade { BAIXA, ALTA }
 
     @Test
     void readsTypedValues() {
-        Body b = Body.parse("""
+        CorpoRequisicao b = CorpoRequisicao.parse("""
                 {"title":"  Encaixe  ","quantity":2,"priority":"ALTA","dueDate":"2026-12-01","materials":["PLA","PETG"]}
                 """);
         assertEquals("Encaixe", b.text("title", 1, 50));
@@ -26,48 +26,48 @@ class BodyTest {
 
     @Test
     void operatorObjectInPlaceOfStringIsRejected() {
-        Body b = Body.parse("{\"email\":{\"$ne\":null}}");
+        CorpoRequisicao b = CorpoRequisicao.parse("{\"email\":{\"$ne\":null}}");
         assertNull(b.text("email", 1, 100));
-        ApiException e = assertThrows(ApiException.class, b::validate);
+        ExcecaoApi e = assertThrows(ExcecaoApi.class, b::validate);
         assertEquals(400, e.status());
         assertTrue(e.fields().containsKey("email"));
     }
 
     @Test
     void collectsAllFieldErrorsInPortuguese() {
-        Body b = Body.parse("{\"quantity\":0,\"priority\":\"XYZ\"}");
+        CorpoRequisicao b = CorpoRequisicao.parse("{\"quantity\":0,\"priority\":\"XYZ\"}");
         b.text("title", 1, 50);
         b.integer("quantity", 1, 10);
         b.enumOf("priority", Prioridade.class);
-        ApiException e = assertThrows(ApiException.class, b::validate);
+        ExcecaoApi e = assertThrows(ExcecaoApi.class, b::validate);
         assertEquals(3, e.fields().size());
         assertEquals("Campo obrigatório.", e.fields().get("title"));
     }
 
     @Test
     void enforcesMaximumLength() {
-        Body b = Body.parse("{\"title\":\"abcdef\"}");
+        CorpoRequisicao b = CorpoRequisicao.parse("{\"title\":\"abcdef\"}");
         b.text("title", 1, 3);
-        assertThrows(ApiException.class, b::validate);
+        assertThrows(ExcecaoApi.class, b::validate);
     }
 
     @Test
     void invalidJsonIsBadRequest() {
-        assertEquals(400, assertThrows(ApiException.class, () -> Body.parse("{nope")).status());
-        assertEquals(400, assertThrows(ApiException.class, () -> Body.parse("[1,2]")).status());
+        assertEquals(400, assertThrows(ExcecaoApi.class, () -> CorpoRequisicao.parse("{nope")).status());
+        assertEquals(400, assertThrows(ExcecaoApi.class, () -> CorpoRequisicao.parse("[1,2]")).status());
     }
 
     @Test
     void nestedObjectsReportPrefixedFields() {
-        Body b = Body.parse("{\"contact\":{\"email\":\"invalido\"}}");
+        CorpoRequisicao b = CorpoRequisicao.parse("{\"contact\":{\"email\":\"invalido\"}}");
         b.child("contact").email("email", true);
-        ApiException e = assertThrows(ApiException.class, b::validate);
+        ExcecaoApi e = assertThrows(ExcecaoApi.class, b::validate);
         assertTrue(e.fields().containsKey("contact.email"));
     }
 
     @Test
     void optionalFieldsMayBeAbsent() {
-        Body b = Body.parse("{}");
+        CorpoRequisicao b = CorpoRequisicao.parse("{}");
         assertNull(b.optText("notes", 10));
         assertNull(b.optInteger("x", 0, 5));
         assertNull(b.optDate("d"));

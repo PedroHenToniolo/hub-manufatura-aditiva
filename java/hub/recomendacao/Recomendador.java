@@ -1,6 +1,6 @@
-package hub.matching;
+package hub.recomendacao;
 
-import hub.common.Plural;
+import hub.comum.Plural;
 import org.bson.types.ObjectId;
 
 import java.time.LocalDate;
@@ -15,8 +15,8 @@ import java.util.Locale;
  * Recomendação determinística por regras (ADR-006): primeiro filtros obrigatórios,
  * depois soma ponderada de critérios normalizados entre 0 e 1. Não é IA.
  */
-public final class Matcher {
-    private Matcher() {}
+public final class Recomendador {
+    private Recomendador() {}
 
     public record Volume(int x, int y, int z) {
         /** Cabe se as dimensões ordenadas couberem, já que a peça pode ser rotacionada. */

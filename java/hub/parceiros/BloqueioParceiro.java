@@ -1,38 +1,38 @@
-package hub.orgs;
+package hub.parceiros;
 
-import hub.auth.CurrentUser;
-import hub.auth.Role;
-import hub.common.ApiException;
-import hub.common.Db;
+import hub.autenticacao.Perfil;
+import hub.autenticacao.UsuarioAtual;
+import hub.banco.BancoDados;
+import hub.comum.ExcecaoApi;
 import org.bson.Document;
 
 import static com.mongodb.client.model.Filters.eq;
 
 /** Bloqueia, no servidor, as áreas do parceiro que dependem de credenciamento aprovado. */
-public final class PartnerGate {
-    private PartnerGate() {}
+public final class BloqueioParceiro {
+    private BloqueioParceiro() {}
 
     /** Trabalhos: credenciamento aprovado, ou suspenso para concluir o que já foi aceito. */
-    public static void requireJobsAccess(Db db, CurrentUser user) {
-        if (!user.has(Role.PARTNER)) return;
-        Accreditation.Status status = status(db, user);
-        if (!Accreditation.canWorkOnJobs(status)) throw restricted(status);
+    public static void requireJobsAccess(BancoDados db, UsuarioAtual user) {
+        if (!user.has(Perfil.PARTNER)) return;
+        Credenciamento.Status status = status(db, user);
+        if (!Credenciamento.canWorkOnJobs(status)) throw restricted(status);
     }
 
     /** Convites para a equipe: só com credenciamento aprovado. */
-    public static void requireApproved(Db db, CurrentUser user) {
-        Accreditation.Status status = status(db, user);
-        if (status != Accreditation.Status.APROVADO) throw restricted(status);
+    public static void requireApproved(BancoDados db, UsuarioAtual user) {
+        Credenciamento.Status status = status(db, user);
+        if (status != Credenciamento.Status.APROVADO) throw restricted(status);
     }
 
-    private static Accreditation.Status status(Db db, CurrentUser user) {
+    private static Credenciamento.Status status(BancoDados db, UsuarioAtual user) {
         Document org = user.organizationId() == null ? null : db.organizations.find(eq("_id", user.organizationId()))
                 .projection(new Document("accreditation.status", 1)).first();
-        if (org == null || org.get("accreditation") == null) throw ApiException.forbidden();
-        return Accreditation.Status.valueOf(org.get("accreditation", Document.class).getString("status"));
+        if (org == null || org.get("accreditation") == null) throw ExcecaoApi.forbidden();
+        return Credenciamento.Status.valueOf(org.get("accreditation", Document.class).getString("status"));
     }
 
-    private static ApiException restricted(Accreditation.Status status) {
-        return new ApiException(403, "ACCREDITATION_REQUIRED", Accreditation.restrictionMessage(status));
+    private static ExcecaoApi restricted(Credenciamento.Status status) {
+        return new ExcecaoApi(403, "ACCREDITATION_REQUIRED", Credenciamento.restrictionMessage(status));
     }
 }

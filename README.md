@@ -6,11 +6,11 @@ A plataforma **registra decisões de profissionais** da AACD. Ela não define cr
 
 Até 09/11/2026 o projeto se chamava "Hub de Manufatura Aditiva para Saúde". Os nomes técnicos vêm dessa fase e continuam os mesmos: pacote Java `hub`, arquivo `hub-aacd.jar`, banco `hub_aacd`, usuários de demonstração `@demo.hub.local` e o endereço publicado no Vercel.
 
-- Especificação, perfis, fluxos e modelo de dados: [docs/SPEC.md](docs/SPEC.md)
-- Arquitetura e decisões (ADRs): [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
-- API REST: [docs/API.md](docs/API.md)
-- Operação, implantação, backup/restauração e retenção de dados: [docs/OPERATIONS.md](docs/OPERATIONS.md)
-- Rastreabilidade requisito → implementação → verificação: [docs/TRACEABILITY.md](docs/TRACEABILITY.md)
+- Especificação, perfis, fluxos e modelo de dados: [documentacao/ESPECIFICACAO.md](documentacao/ESPECIFICACAO.md)
+- Arquitetura e decisões (ADRs): [documentacao/ARQUITETURA.md](documentacao/ARQUITETURA.md)
+- API REST: [documentacao/API.md](documentacao/API.md)
+- Operação, implantação, backup/restauração e retenção de dados: [documentacao/OPERACAO.md](documentacao/OPERACAO.md)
+- Rastreabilidade requisito → implementação → verificação: [documentacao/RASTREABILIDADE.md](documentacao/RASTREABILIDADE.md)
 
 ## Tecnologias
 
@@ -47,7 +47,7 @@ Acesse <http://localhost:8080>. Com `SEED_DEMO=true` (padrão do `.env.example`)
 
 ### Cadastro e aprovação de parceiros
 
-Quem se cadastra pelo site entra na plataforma, mas só acessa trabalhos e convida a equipe depois que o administrador ou o responsável técnico aprova o credenciamento. O administrador encontra os cadastros pendentes ao entrar (Rede de parceiros, filtro "Aguardando aprovação"). Regras completas em [docs/SPEC.md §3.1](docs/SPEC.md#31-credenciamento-e-aprovação-de-parceiro).
+Quem se cadastra pelo site entra na plataforma, mas só acessa trabalhos e convida a equipe depois que o administrador ou o responsável técnico aprova o credenciamento. O administrador encontra os cadastros pendentes ao entrar (Rede de parceiros, filtro "Aguardando aprovação"). Regras completas em [documentacao/ESPECIFICACAO.md §3.1](documentacao/ESPECIFICACAO.md#31-credenciamento-e-aprovação-de-parceiro).
 
 ### Ambiente desta máquina (Windows, sem instalação global)
 
@@ -85,25 +85,36 @@ npm install
 npm run knip
 ```
 
-Sem nada a apontar, o comando termina sem mensagens. O `knip.json` lista como entrada os quatro scripts carregados pelas páginas HTML (`app/main.js`, `public/home.js`, `public/cadastro.js`, `public/auth-pages.js`), porque o Knip não lê HTML: uma página nova com script próprio precisa entrar nessa lista. O Knip não analisa Java nem CSS. O `.mcp.json` registra o servidor `@knip/mcp` para o Claude Code, com as ferramentas `knip-run` e `knip-docs`.
+Sem nada a apontar, o comando termina sem mensagens. O `knip.json` lista como entrada os quatro scripts carregados pelas páginas HTML (`plataforma/principal.js`, `publico/inicio.js`, `publico/cadastro.js`, `publico/paginas-autenticacao.js`), porque o Knip não lê HTML: uma página nova com script próprio precisa entrar nessa lista. O Knip não analisa Java nem CSS. O `.mcp.json` registra o servidor `@knip/mcp` para o Claude Code, com as ferramentas `knip-run` e `knip-docs`.
 
 ## Estrutura
 
+Uma pasta por tipo de arquivo, na raiz do repositório:
+
 ```
-src/main/java/hub/         backend por módulo
-  auth/                    sessão, senha (PBKDF2), perfis e matriz de permissões
-  orgs/                    parceiros, pré-verificação, credenciamento, inventário
-  protocols/               protocolos técnicos versionados
-  demands/                 demandas, máquina de estados, arquivos, inspeção, histórico
-  matching/                recomendação determinística de parceiros
-  reports/ admin/ audit/ files/ common/ web/ seed/
-src/main/resources/public/ frontend (páginas públicas + app.html com rotas por hash)
-src/test/java/hub/         testes unitários e de integração
-docs/                      especificação, arquitetura, API, operação, rastreabilidade
+html/                páginas do site (index.html é a inicial; plataforma.html é a área logada, com rotas por hash)
+css/                 estilos
+javascript/          scripts do navegador (módulos ES)
+  publico/           páginas públicas: início, cadastro, entrar e senha
+  plataforma/        área logada: roteador (principal.js) e telas/
+imagens/             marca e ícone
+java/hub/            backend Java por módulo
+  autenticacao/      sessão, senha (PBKDF2), perfis e matriz de permissões
+  parceiros/         parceiros, pré-verificação, credenciamento, inventário
+  protocolos/        protocolos técnicos versionados
+  demandas/          demandas, máquina de estados, arquivos, inspeção, histórico
+  recomendacao/      recomendação determinística de parceiros
+  relatorios/ administracao/ auditoria/ arquivos/ comum/
+api/hub/api/         API REST: rotas, filtros HTTP (segurança, CSRF, sessão, erros)
+banco/hub/banco/     MongoDB: coleções, índices e dados de demonstração
+testes/hub/          testes unitários e de integração (classes terminadas em Teste)
+documentacao/        especificação, arquitetura, API, operação, rastreabilidade, entrega
 ```
+
+O Maven compila `java/`, `api/` e `banco/` juntos (pacote Java `hub`) e empacota `html/`, `css/`, `javascript/` e `imagens/` como o site servido pelo Javalin. Os endereços seguem as pastas: `/css/base.css`, `/javascript/...`, `/imagens/marca.svg`; as páginas de `html/` ficam na raiz do site (`/entrar.html`, `/plataforma.html`).
 
 ## Situação
 
-Ver o relatório de entrega em [docs/DELIVERY.md](docs/DELIVERY.md): o que foi implementado, verificado, limitações e pendências. Nada foi publicado para uso real.
+Ver o relatório de entrega em [documentacao/ENTREGA.md](documentacao/ENTREGA.md): o que foi implementado, verificado, limitações e pendências. Nada foi publicado para uso real.
 
-Demonstração com dados fictícios: <https://hub-manufatura-aditiva.vercel.app> (Vercel, com o banco no MongoDB Atlas). Para publicar outra, siga [docs/OPERATIONS.md](docs/OPERATIONS.md#publicar-no-vercel-demonstração).
+Demonstração com dados fictícios: <https://hub-manufatura-aditiva.vercel.app> (Vercel, com o banco no MongoDB Atlas). Para publicar outra, siga [documentacao/OPERACAO.md](documentacao/OPERACAO.md#publicar-no-vercel-demonstração).

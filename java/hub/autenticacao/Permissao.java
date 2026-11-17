@@ -1,17 +1,17 @@
-package hub.auth;
+package hub.autenticacao;
 
-import hub.common.ApiException;
+import hub.comum.ExcecaoApi;
 
 import java.util.EnumSet;
 import java.util.Set;
 
-import static hub.auth.Role.*;
+import static hub.autenticacao.Perfil.*;
 
 /**
- * Matriz de permissões por perfil (docs/SPEC.md §2). Ações do parceiro dependem da
- * organização do recurso e são verificadas com {@link CurrentUser#isPartnerOf}.
+ * Matriz de permissões por perfil (documentacao/ESPECIFICACAO.md §2). Ações do parceiro dependem da
+ * organização do recurso e são verificadas com {@link UsuarioAtual#isPartnerOf}.
  */
-public enum Permission {
+public enum Permissao {
     USERS_MANAGE(ADMIN),
     ORGS_MANAGE(ADMIN),
     SETTINGS_MANAGE(ADMIN),
@@ -31,17 +31,17 @@ public enum Permission {
     ACCREDITATION_PENDENCY(ADMIN, AACD_STAFF, AACD_TECH),
     ACCREDITATION_DECIDE(ADMIN, AACD_TECH);
 
-    private final Set<Role> roles;
+    private final Set<Perfil> roles;
 
-    Permission(Role first, Role... rest) {
+    Permissao(Perfil first, Perfil... rest) {
         this.roles = EnumSet.of(first, rest);
     }
 
-    public boolean allows(CurrentUser user) {
+    public boolean allows(UsuarioAtual user) {
         return user != null && user.roles().stream().anyMatch(roles::contains);
     }
 
-    public void require(CurrentUser user) {
-        if (!allows(user)) throw ApiException.forbidden();
+    public void require(UsuarioAtual user) {
+        if (!allows(user)) throw ExcecaoApi.forbidden();
     }
 }

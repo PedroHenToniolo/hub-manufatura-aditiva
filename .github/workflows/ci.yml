@@ -28,6 +28,6 @@ jobs:
         env:
           MONGO_URI: mongodb://127.0.0.1:27017
       - name: Verificar sintaxe do JavaScript
-        run: for f in $(find src/main/resources/public/js -name '*.js'); do node --check "$f"; done
+        run: for f in $(find javascript -name '*.js'); do node --check "$f"; done
       - name: Empacotar
         run: mvn -B -DskipTests package

@@ -1,4 +1,4 @@
-package hub.common;
+package hub.comum;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;

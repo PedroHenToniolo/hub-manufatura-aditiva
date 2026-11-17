@@ -1,19 +1,19 @@
-package hub.auth;
+package hub.autenticacao;
 
-import javax.crypto.SecretKeyFactory;
-import javax.crypto.spec.PBEKeySpec;
 import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.util.Base64;
+import javax.crypto.SecretKeyFactory;
+import javax.crypto.spec.PBEKeySpec;
 
 /** PBKDF2-HMAC-SHA256 com sal aleatório (ADR-003). Formato: pbkdf2-sha256$iterações$sal$hash. */
-public final class PasswordHasher {
+public final class GeradorHashSenha {
     private static final String PREFIX = "pbkdf2-sha256";
     private static final SecureRandom RANDOM = new SecureRandom();
     private final int iterations;
 
-    public PasswordHasher(int iterations) {
+    public GeradorHashSenha(int iterations) {
         this.iterations = iterations;
     }
 

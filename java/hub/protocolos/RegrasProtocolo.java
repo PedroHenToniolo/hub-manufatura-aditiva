@@ -1,4 +1,4 @@
-package hub.protocols;
+package hub.protocolos;
 
 import org.bson.Document;
 
@@ -6,8 +6,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** Etapa 2 do protocolo: versão só é homologada com todos os parâmetros definidos pelo responsável. */
-public final class ProtocolRules {
-    private ProtocolRules() {}
+public final class RegrasProtocolo {
+    private RegrasProtocolo() {}
 
     public static String statusOf(String value) {
         return value == null || value.isBlank() ? "PENDENTE" : "DEFINIDO";

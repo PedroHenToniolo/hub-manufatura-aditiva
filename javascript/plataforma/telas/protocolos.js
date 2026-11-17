@@ -3,7 +3,7 @@ import { get, post, put, del, upload, query } from '../../api.js';
 import {
   h, mount, load, loading, table, pagination, badge, field, checkboxes, checkedValues, onSubmit, formDialog, confirmDialog,
   toast, formatDateTime, fileLink, bytes, intOrNull, alertBox, empty, focusTitle, volumeText,
-} from '../../ui.js';
+} from '../../interface.js';
 
 export async function list(view, ctx) {
   const canManage = ctx.me.permissions.includes('PROTOCOL_MANAGE');

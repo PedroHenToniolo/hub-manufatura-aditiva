@@ -1,11 +1,11 @@
-package hub.demands;
+package hub.demandas;
 
 import java.util.ArrayList;
 import java.util.List;
 
-/** Etapa 3 do protocolo: o que impede registrar uma inspeção como aprovada (docs/SPEC.md §3.5). */
-public final class InspectionRules {
-    private InspectionRules() {}
+/** Etapa 3 do protocolo: o que impede registrar uma inspeção como aprovada (documentacao/ESPECIFICACAO.md §3.5). */
+public final class RegrasInspecao {
+    private RegrasInspecao() {}
 
     public enum Result { CONFORME, NAO_CONFORME, NAO_AVALIADO }
 

@@ -1,7 +1,7 @@
-package hub.orgs;
+package hub.parceiros;
 
-import hub.common.Plural;
-import hub.matching.Matcher.Volume;
+import hub.comum.Plural;
+import hub.recomendacao.Recomendador.Volume;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -12,8 +12,8 @@ import java.util.function.Predicate;
  * requisitos técnicos configurados pela AACD. Requisito não configurado gera AVISO,
  * nunca um valor inventado. O resultado não substitui a decisão do responsável técnico.
  */
-public final class Precheck {
-    private Precheck() {}
+public final class PreVerificacao {
+    private PreVerificacao() {}
 
     public static final String DISCLAIMER =
             "Esta conferência é automática e não é aprovação. Quem decide é o administrador ou o responsável técnico da AACD.";

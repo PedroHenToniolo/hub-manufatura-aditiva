@@ -1,17 +1,17 @@
-package hub.protocols;
+package hub.protocolos;
 
 import com.mongodb.client.model.Filters;
 import com.mongodb.client.model.Updates;
-import hub.admin.Settings;
-import hub.audit.Audit;
-import hub.auth.CurrentUser;
-import hub.auth.Permission;
-import hub.common.ApiException;
-import hub.common.Body;
-import hub.common.Db;
-import hub.common.Json;
-import hub.common.Page;
-import hub.files.FileStore;
+import hub.administracao.Parametros;
+import hub.arquivos.ArmazenamentoArquivos;
+import hub.auditoria.Auditoria;
+import hub.autenticacao.Permissao;
+import hub.autenticacao.UsuarioAtual;
+import hub.banco.BancoDados;
+import hub.comum.CorpoRequisicao;
+import hub.comum.ExcecaoApi;
+import hub.comum.Json;
+import hub.comum.Pagina;
 import org.bson.Document;
 import org.bson.conversions.Bson;
 import org.bson.types.ObjectId;
@@ -29,23 +29,23 @@ import static com.mongodb.client.model.Sorts.ascending;
  * Protocolos técnicos versionados. Versão homologada é imutável; mudança = nova versão.
  * Demandas guardam cópia da versão usada (ADR-007), então nada muda silenciosamente.
  */
-public final class ProtocolService {
+public final class ServicoProtocolos {
     private static final Pattern CODE = Pattern.compile("^[A-Z0-9][A-Z0-9-]{2,29}$");
 
-    private final Db db;
-    private final Settings settings;
-    private final Audit audit;
-    private final FileStore files;
+    private final BancoDados db;
+    private final Parametros settings;
+    private final Auditoria audit;
+    private final ArmazenamentoArquivos files;
 
-    public ProtocolService(Db db, Settings settings, Audit audit, FileStore files) {
+    public ServicoProtocolos(BancoDados db, Parametros settings, Auditoria audit, ArmazenamentoArquivos files) {
         this.db = db;
         this.settings = settings;
         this.audit = audit;
         this.files = files;
     }
 
-    public Document list(CurrentUser user, String q, Page page) {
-        Permission.PROTOCOL_VIEW.require(user);
+    public Document list(UsuarioAtual user, String q, Pagina page) {
+        Permissao.PROTOCOL_VIEW.require(user);
         Bson filter = q == null ? new Document()
                 : or(regex("code", Pattern.compile(Pattern.quote(q), Pattern.CASE_INSENSITIVE)),
                 regex("title", Pattern.compile(Pattern.quote(q), Pattern.CASE_INSENSITIVE)));
@@ -54,14 +54,14 @@ public final class ProtocolService {
         return page.query(db.protocols, filter, ascending("code"), projection, Json::api);
     }
 
-    public Document get(CurrentUser user, ObjectId id) {
-        Permission.PROTOCOL_VIEW.require(user);
+    public Document get(UsuarioAtual user, ObjectId id) {
+        Permissao.PROTOCOL_VIEW.require(user);
         return require(id);
     }
 
     /** Versões homologadas disponíveis para novas demandas. */
-    public List<Document> options(CurrentUser user) {
-        Permission.PROTOCOL_VIEW.require(user);
+    public List<Document> options(UsuarioAtual user) {
+        Permissao.PROTOCOL_VIEW.require(user);
         List<Document> out = new ArrayList<>();
         for (Document p : db.protocols.find(eq("versions.status", "HOMOLOGADA")).sort(ascending("code"))) {
             for (Document v : p.getList("versions", Document.class)) {
@@ -75,14 +75,14 @@ public final class ProtocolService {
         return out;
     }
 
-    public Document create(CurrentUser user, Body b) {
-        Permission.PROTOCOL_MANAGE.require(user);
+    public Document create(UsuarioAtual user, CorpoRequisicao b) {
+        Permissao.PROTOCOL_MANAGE.require(user);
         String code = b.text("code", 3, 30);
         if (code != null && !CODE.matcher(code).matches()) b.reject("code", "Use letras maiúsculas, números e hífen (3 a 30).");
         String title = b.text("title", 3, 160);
         String description = b.optText("description", 2000);
         b.validate();
-        if (db.protocols.find(eq("code", code)).first() != null) throw ApiException.conflict("Já existe um protocolo com este código.");
+        if (db.protocols.find(eq("code", code)).first() != null) throw ExcecaoApi.conflict("Já existe um protocolo com este código.");
         Date now = new Date();
         Document protocol = new Document("_id", new ObjectId()).append("code", code).append("title", title)
                 .append("description", description).append("currentVersion", null)
@@ -93,12 +93,12 @@ public final class ProtocolService {
         return protocol;
     }
 
-    public Document newVersion(CurrentUser user, ObjectId id) {
-        Permission.PROTOCOL_MANAGE.require(user);
+    public Document newVersion(UsuarioAtual user, ObjectId id) {
+        Permissao.PROTOCOL_MANAGE.require(user);
         Document p = require(id);
         List<Document> versions = p.getList("versions", Document.class);
         if (versions.stream().anyMatch(v -> "RASCUNHO".equals(v.getString("status")))) {
-            throw ApiException.rule("Já existe uma versão em rascunho. Edite-a ou homologue-a antes de criar outra.");
+            throw ExcecaoApi.rule("Já existe uma versão em rascunho. Edite-a ou homologue-a antes de criar outra.");
         }
         Document last = versions.get(versions.size() - 1);
         int number = last.getInteger("number") + 1;
@@ -110,21 +110,21 @@ public final class ProtocolService {
         long changed = db.protocols.updateOne(and(eq("_id", id), eq("versions.number", last.getInteger("number")),
                         Filters.not(elemMatch("versions", eq("status", "RASCUNHO")))),
                 Updates.combine(Updates.push("versions", draft), Updates.set("updatedAt", new Date()))).getModifiedCount();
-        if (changed == 0) throw ApiException.conflict("O protocolo foi alterado por outra pessoa. Recarregue a página.");
+        if (changed == 0) throw ExcecaoApi.conflict("O protocolo foi alterado por outra pessoa. Recarregue a página.");
         audit.record(user, "PROTOCOL_VERSION_CREATED", "protocol", id, new Document("version", number));
         return require(id);
     }
 
-    public Document updateDraft(CurrentUser user, ObjectId id, int number, Body b) {
-        Permission.PROTOCOL_MANAGE.require(user);
+    public Document updateDraft(UsuarioAtual user, ObjectId id, int number, CorpoRequisicao b) {
+        Permissao.PROTOCOL_MANAGE.require(user);
         require(id);
         Document requirements = settings.parseRequirements(b.child("requirements"));
         List<Document> parameters = new ArrayList<>();
-        for (Body p : b.children("parameters", 50)) {
+        for (CorpoRequisicao p : b.children("parameters", 50)) {
             String value = p.optText("value", 200);
             parameters.add(new Document("name", p.text("name", 2, 120)).append("value", value)
                     .append("unit", p.optText("unit", 20)).append("notes", p.optText("notes", 500))
-                    .append("status", ProtocolRules.statusOf(value)));
+                    .append("status", RegrasProtocolo.statusOf(value)));
         }
         String notes = b.optText("notes", 2000);
         b.validate();
@@ -134,13 +134,13 @@ public final class ProtocolService {
                         Updates.set("versions.$.parameters", parameters), Updates.set("versions.$.notes", notes),
                         Updates.set("versions.$.updatedAt", new Date()), Updates.set("updatedAt", new Date())))
                 .getModifiedCount();
-        if (changed == 0) throw ApiException.rule("Somente versões em rascunho podem ser editadas.");
+        if (changed == 0) throw ExcecaoApi.rule("Somente versões em rascunho podem ser editadas.");
         audit.record(user, "PROTOCOL_DRAFT_UPDATED", "protocol", id, new Document("version", number));
         return require(id);
     }
 
-    public Document addFile(CurrentUser user, ObjectId id, int number, FileStore.Incoming upload) {
-        Permission.PROTOCOL_MANAGE.require(user);
+    public Document addFile(UsuarioAtual user, ObjectId id, int number, ArmazenamentoArquivos.Incoming upload) {
+        Permissao.PROTOCOL_MANAGE.require(user);
         requireDraft(id, number);
         Document ref = files.store(upload, settings.allowedExtensions(),
                 new Document("ownerType", "PROTOCOL").append("ownerId", id).append("version", number)
@@ -150,29 +150,29 @@ public final class ProtocolService {
                 and(eq("_id", id), elemMatch("versions", and(eq("number", number), eq("status", "RASCUNHO")))),
                 Updates.push("versions.$.files", ref)).getModifiedCount();
         if (changed == 0) files.discard(ref.getObjectId("fileId"));
-        if (changed == 0) throw ApiException.rule("Somente versões em rascunho recebem arquivos.");
+        if (changed == 0) throw ExcecaoApi.rule("Somente versões em rascunho recebem arquivos.");
         audit.record(user, "PROTOCOL_FILE_ADDED", "protocol", id,
                 new Document("version", number).append("file", ref.getString("name")).append("sha256", ref.getString("sha256")));
         return require(id);
     }
 
-    public Document removeFile(CurrentUser user, ObjectId id, int number, ObjectId fileId) {
-        Permission.PROTOCOL_MANAGE.require(user);
+    public Document removeFile(UsuarioAtual user, ObjectId id, int number, ObjectId fileId) {
+        Permissao.PROTOCOL_MANAGE.require(user);
         long changed = db.protocols.updateOne(
                 and(eq("_id", id), elemMatch("versions", and(eq("number", number), eq("status", "RASCUNHO")))),
                 Updates.pull("versions.$.files", new Document("fileId", fileId))).getModifiedCount();
-        if (changed == 0) throw ApiException.rule("Somente arquivos de versões em rascunho podem ser removidos.");
+        if (changed == 0) throw ExcecaoApi.rule("Somente arquivos de versões em rascunho podem ser removidos.");
         audit.record(user, "PROTOCOL_FILE_REMOVED", "protocol", id, new Document("version", number).append("fileId", fileId));
         return require(id);
     }
 
-    public Document homologate(CurrentUser user, ObjectId id, int number, String justification) {
-        Permission.PROTOCOL_MANAGE.require(user);
+    public Document homologate(UsuarioAtual user, ObjectId id, int number, String justification) {
+        Permissao.PROTOCOL_MANAGE.require(user);
         requireJustification(justification);
         Document version = requireDraft(id, number);
-        List<String> blockers = ProtocolRules.homologationBlockers(version.getList("parameters", Document.class, List.of()));
+        List<String> blockers = RegrasProtocolo.homologationBlockers(version.getList("parameters", Document.class, List.of()));
         if (!blockers.isEmpty()) {
-            throw new ApiException(422, "BUSINESS_RULE", String.join(" ", blockers),
+            throw new ExcecaoApi(422, "BUSINESS_RULE", String.join(" ", blockers),
                     Map.of("parameters", blockers.get(0)));
         }
         Date now = new Date();
@@ -183,13 +183,13 @@ public final class ProtocolService {
                         Updates.set("versions.$.homologatedByName", user.name()),
                         Updates.set("versions.$.justification", justification),
                         Updates.set("currentVersion", number), Updates.set("updatedAt", now))).getModifiedCount();
-        if (changed == 0) throw ApiException.conflict("A versão foi alterada por outra pessoa. Recarregue a página.");
+        if (changed == 0) throw ExcecaoApi.conflict("A versão foi alterada por outra pessoa. Recarregue a página.");
         audit.record(user, "PROTOCOL_HOMOLOGATED", "protocol", id, new Document("version", number).append("justification", justification));
         return require(id);
     }
 
-    public Document retire(CurrentUser user, ObjectId id, int number, String justification) {
-        Permission.PROTOCOL_MANAGE.require(user);
+    public Document retire(UsuarioAtual user, ObjectId id, int number, String justification) {
+        Permissao.PROTOCOL_MANAGE.require(user);
         requireJustification(justification);
         Document p = require(id);
         Date now = new Date();
@@ -199,7 +199,7 @@ public final class ProtocolService {
                         Updates.set("versions.$.retiredByName", user.name()),
                         Updates.set("versions.$.retireJustification", justification), Updates.set("updatedAt", now)))
                 .getModifiedCount();
-        if (changed == 0) throw ApiException.rule("Somente versões homologadas podem ser retiradas.");
+        if (changed == 0) throw ExcecaoApi.rule("Somente versões homologadas podem ser retiradas.");
         if (Integer.valueOf(number).equals(p.getInteger("currentVersion"))) {
             Integer latest = p.getList("versions", Document.class).stream()
                     .filter(v -> "HOMOLOGADA".equals(v.getString("status")) && v.getInteger("number") != number)
@@ -221,20 +221,20 @@ public final class ProtocolService {
 
     private Document requireDraft(ObjectId id, int number) {
         Document version = version(id, number);
-        if (version == null) throw ApiException.notFound("Versão do protocolo");
+        if (version == null) throw ExcecaoApi.notFound("Versão do protocolo");
         if (!"RASCUNHO".equals(version.getString("status"))) {
-            throw ApiException.rule("Versão " + number + " está " + version.getString("status").toLowerCase() + " e não pode ser alterada.");
+            throw ExcecaoApi.rule("Versão " + number + " está " + version.getString("status").toLowerCase() + " e não pode ser alterada.");
         }
         return version;
     }
 
     private Document require(ObjectId id) {
         Document p = db.protocols.find(eq("_id", id)).first();
-        if (p == null) throw ApiException.notFound("Protocolo");
+        if (p == null) throw ExcecaoApi.notFound("Protocolo");
         return p;
     }
 
-    private static Document emptyVersion(int number, CurrentUser user, Date now) {
+    private static Document emptyVersion(int number, UsuarioAtual user, Date now) {
         return new Document("number", number).append("status", "RASCUNHO")
                 .append("requirements", new Document("technology", null).append("materials", List.of()).append("minVolume", null))
                 .append("parameters", List.of()).append("files", List.of()).append("notes", null)
@@ -242,6 +242,6 @@ public final class ProtocolService {
     }
 
     private static void requireJustification(String justification) {
-        if (justification == null) throw ApiException.validation(Map.of("justification", "Informe a justificativa."));
+        if (justification == null) throw ExcecaoApi.validation(Map.of("justification", "Informe a justificativa."));
     }
 }

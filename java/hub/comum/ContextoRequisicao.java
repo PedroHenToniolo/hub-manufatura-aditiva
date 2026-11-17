@@ -1,8 +1,8 @@
-package hub.common;
+package hub.comum;
 
 /** Dados da requisição corrente para auditoria e logs (definidos no filtro de entrada). */
-public final class RequestContext {
-    private RequestContext() {}
+public final class ContextoRequisicao {
+    private ContextoRequisicao() {}
 
     private record Data(String requestId, String ip) {}
 

@@ -8,7 +8,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** Cadastro público, pré-verificação automática, pendência, correção e aprovação humana. */
-class PartnerFlowApiTest extends ApiTestBase {
+class FluxoParceiroApiTeste extends BaseTesteApi {
 
     static Map<String, Object> registration(String email, List<Object> printers) {
         return Map.of(

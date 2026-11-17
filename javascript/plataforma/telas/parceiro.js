@@ -3,9 +3,9 @@ import { get, post, put, del, upload, query } from '../../api.js';
 import {
   h, mount, load, loading, table, pagination, badge, label, field, onSubmit, formDialog, confirmDialog, toast,
   formatDay, formatDateTime, fileLink, alertBox, intOrNull, numberOrNull, isOverdue,
-} from '../../ui.js';
-import { printerFields, readPrinter } from '../../printer-fields.js';
-import { printerTable } from './network.js';
+} from '../../interface.js';
+import { printerFields, readPrinter } from '../../campos-impressora.js';
+import { printerTable } from './rede.js';
 
 function accreditationNotice(acc) {
   const last = acc.lastDecision || (acc.decisions || []).slice(-1)[0];

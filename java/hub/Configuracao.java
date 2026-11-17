@@ -1,6 +1,6 @@
 package hub;
 
-import hub.common.FieldCipher;
+import hub.comum.CifraCampo;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -9,7 +9,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /** Configuração por variáveis de ambiente, com fallback para um arquivo .env local (nunca versionado). */
-public record Config(
+public record Configuracao(
         String env,
         int port,
         String mongoUri,
@@ -35,25 +35,25 @@ public record Config(
     public boolean isDev() { return "dev".equals(env); }
 
     /** Cifra dos dados de contato (ADR-009). Sem chave a aplicação não inicia, para nunca gravar contato legível. */
-    public FieldCipher fieldCipher() {
+    public CifraCampo fieldCipher() {
         if (dataEncryptionKey == null) {
-            throw new IllegalStateException("Defina DATA_ENCRYPTION_KEY (32 bytes em Base64). Veja docs/OPERATIONS.md.");
+            throw new IllegalStateException("Defina DATA_ENCRYPTION_KEY (32 bytes em Base64). Veja documentacao/OPERACAO.md.");
         }
         if ("prod".equals(env) && EXAMPLE_DATA_KEY.equals(dataEncryptionKey)) {
             throw new IllegalStateException("A DATA_ENCRYPTION_KEY de exemplo é pública e não pode ser usada em produção.");
         }
-        return FieldCipher.fromBase64(dataEncryptionKey);
+        return CifraCampo.fromBase64(dataEncryptionKey);
     }
 
-    public static Config load() {
+    public static Configuracao load() {
         Map<String, String> values = new HashMap<>(readDotEnv(Path.of(".env")));
         values.putAll(System.getenv());
         return from(values);
     }
 
-    public static Config from(Map<String, String> v) {
+    public static Configuracao from(Map<String, String> v) {
         int port = Integer.parseInt(v.getOrDefault("PORT", "8080"));
-        return new Config(
+        return new Configuracao(
                 v.getOrDefault("APP_ENV", "prod"),
                 port,
                 v.getOrDefault("MONGO_URI", "mongodb://127.0.0.1:27017"),

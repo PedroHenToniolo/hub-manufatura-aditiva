@@ -1,13 +1,13 @@
-package hub.demands;
+package hub.demandas;
 
 import org.bson.Document;
 
 import java.util.ArrayList;
 import java.util.List;
 
-/** Pré-requisitos de transições que dependem do conteúdo da demanda (docs/SPEC.md §3.3). */
-public final class DemandRules {
-    private DemandRules() {}
+/** Pré-requisitos de transições que dependem do conteúdo da demanda (documentacao/ESPECIFICACAO.md §3.3). */
+public final class RegrasDemanda {
+    private RegrasDemanda() {}
 
     public static List<Document> currentFiles(Document demand) {
         return demand.getList("files", Document.class, List.of()).stream()

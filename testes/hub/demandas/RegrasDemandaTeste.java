@@ -1,4 +1,4 @@
-package hub.demands;
+package hub.demandas;
 
 import org.bson.Document;
 import org.junit.jupiter.api.Test;
@@ -7,7 +7,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class DemandRulesTest {
+class RegrasDemandaTeste {
 
     static Document file(String status) {
         return new Document("name", "encaixe.stl").append("version", 1).append("status", status);
@@ -24,33 +24,33 @@ class DemandRulesTest {
 
     @Test
     void readyDraftHasNoBlockers() {
-        assertTrue(DemandRules.openBlockers(draft(List.of(file("HOMOLOGADO"))), HOMOLOGATED_VERSION).isEmpty());
+        assertTrue(RegrasDemanda.openBlockers(draft(List.of(file("HOMOLOGADO"))), HOMOLOGATED_VERSION).isEmpty());
     }
 
     @Test
     void pendingFileBlocksOpening() {
-        List<String> b = DemandRules.openBlockers(draft(List.of(file("PENDENTE"))), HOMOLOGATED_VERSION);
+        List<String> b = RegrasDemanda.openBlockers(draft(List.of(file("PENDENTE"))), HOMOLOGATED_VERSION);
         assertTrue(b.stream().anyMatch(s -> s.contains("homologação")));
     }
 
     @Test
     void replacedFilesAreIgnoredButAtLeastOneCurrentFileIsRequired() {
-        assertFalse(DemandRules.openBlockers(draft(List.of(file("SUBSTITUIDO"))), HOMOLOGATED_VERSION).isEmpty());
-        assertTrue(DemandRules.openBlockers(draft(List.of(file("SUBSTITUIDO"), file("HOMOLOGADO"))), HOMOLOGATED_VERSION).isEmpty());
+        assertFalse(RegrasDemanda.openBlockers(draft(List.of(file("SUBSTITUIDO"))), HOMOLOGATED_VERSION).isEmpty());
+        assertTrue(RegrasDemanda.openBlockers(draft(List.of(file("SUBSTITUIDO"), file("HOMOLOGADO"))), HOMOLOGATED_VERSION).isEmpty());
     }
 
     @Test
     void protocolMustBeSelectedAndHomologated() {
         Document noProtocol = draft(List.of(file("HOMOLOGADO"))).append("protocol", null);
-        assertFalse(DemandRules.openBlockers(noProtocol, null).isEmpty());
-        assertFalse(DemandRules.openBlockers(draft(List.of(file("HOMOLOGADO"))), new Document("status", "RASCUNHO")).isEmpty());
-        assertFalse(DemandRules.openBlockers(draft(List.of(file("HOMOLOGADO"))), new Document("status", "RETIRADA")).isEmpty());
+        assertFalse(RegrasDemanda.openBlockers(noProtocol, null).isEmpty());
+        assertFalse(RegrasDemanda.openBlockers(draft(List.of(file("HOMOLOGADO"))), new Document("status", "RASCUNHO")).isEmpty());
+        assertFalse(RegrasDemanda.openBlockers(draft(List.of(file("HOMOLOGADO"))), new Document("status", "RETIRADA")).isEmpty());
     }
 
     @Test
     void dueDateIsRequiredToOpen() {
         Document d = draft(List.of(file("HOMOLOGADO"))).append("dueDate", null);
-        assertTrue(DemandRules.openBlockers(d, HOMOLOGATED_VERSION).stream().anyMatch(s -> s.contains("prazo")));
+        assertTrue(RegrasDemanda.openBlockers(d, HOMOLOGATED_VERSION).stream().anyMatch(s -> s.contains("prazo")));
     }
 
     @Test
@@ -58,14 +58,14 @@ class DemandRulesTest {
         Document approved = new Document("cycle", 2).append("result", "APROVADA");
         Document ok = new Document("productionCycle", 2).append("inspections", List.of(approved))
                 .append("delivery", new Document("deliveredOn", "2026-11-20"));
-        assertTrue(DemandRules.completeBlockers(ok).isEmpty());
+        assertTrue(RegrasDemanda.completeBlockers(ok).isEmpty());
 
         Document oldApproval = new Document("productionCycle", 3).append("inspections", List.of(approved))
                 .append("delivery", new Document("deliveredOn", "2026-11-20"));
-        assertFalse(DemandRules.completeBlockers(oldApproval).isEmpty());
+        assertFalse(RegrasDemanda.completeBlockers(oldApproval).isEmpty());
 
         Document noDelivery = new Document("productionCycle", 2).append("inspections", List.of(approved));
-        assertFalse(DemandRules.completeBlockers(noDelivery).isEmpty());
+        assertFalse(RegrasDemanda.completeBlockers(noDelivery).isEmpty());
     }
 
     @Test
@@ -73,7 +73,7 @@ class DemandRulesTest {
         Document protocol = new Document("technology", "FDM").append("materials", List.of("PETG"))
                 .append("minVolume", new Document("x", 100).append("y", 100).append("z", 100));
         Document demandWithoutMaterials = new Document("technology", "SLA").append("materials", List.of());
-        Document effective = DemandRules.effectiveRequirements(demandWithoutMaterials, protocol);
+        Document effective = RegrasDemanda.effectiveRequirements(demandWithoutMaterials, protocol);
         assertEquals("FDM", effective.getString("technology"));
         assertEquals(List.of("PETG"), effective.getList("materials", String.class));
         assertEquals(protocol.get("minVolume"), effective.get("minVolume"));
@@ -84,7 +84,7 @@ class DemandRulesTest {
         Document protocol = new Document("technology", null).append("materials", List.of("PETG"));
         Document demand = new Document("technology", "FDM").append("materials", List.of("TPU"))
                 .append("minVolume", new Document("x", 50).append("y", 50).append("z", 50));
-        Document effective = DemandRules.effectiveRequirements(demand, protocol);
+        Document effective = RegrasDemanda.effectiveRequirements(demand, protocol);
         assertEquals("FDM", effective.getString("technology"));
         assertEquals(List.of("PETG", "TPU"), effective.getList("materials", String.class));
         assertEquals(demand.get("minVolume"), effective.get("minVolume"));
@@ -95,6 +95,6 @@ class DemandRulesTest {
         Document rework = new Document("cycle", 1).append("result", "RETRABALHO");
         Document d = new Document("productionCycle", 1).append("inspections", List.of(rework))
                 .append("delivery", new Document("deliveredOn", "2026-11-20"));
-        assertFalse(DemandRules.completeBlockers(d).isEmpty());
+        assertFalse(RegrasDemanda.completeBlockers(d).isEmpty());
     }
 }

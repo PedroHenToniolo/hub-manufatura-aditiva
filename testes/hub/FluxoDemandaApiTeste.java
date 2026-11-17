@@ -14,7 +14,7 @@ import java.util.concurrent.Future;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** Ciclo completo da demanda: arquivos versionados, correspondência, atribuição, aceite, produção, inspeção e entrega. */
-class DemandFlowApiTest extends ApiTestBase {
+class FluxoDemandaApiTeste extends BaseTesteApi {
 
     static String protocolId(Session s) {
         return s.get("/api/protocols?q=ENCAIXE").json().path("items").get(0).path("id").asText();

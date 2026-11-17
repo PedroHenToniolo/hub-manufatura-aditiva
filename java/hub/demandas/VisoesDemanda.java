@@ -1,9 +1,9 @@
-package hub.demands;
+package hub.demandas;
 
-import hub.auth.CurrentUser;
-import hub.auth.Permission;
-import hub.auth.Role;
-import hub.common.ApiException;
+import hub.autenticacao.Perfil;
+import hub.autenticacao.Permissao;
+import hub.autenticacao.UsuarioAtual;
+import hub.comum.ExcecaoApi;
 import org.bson.Document;
 import org.bson.types.ObjectId;
 
@@ -11,15 +11,15 @@ import java.util.Date;
 import java.util.List;
 
 /** Projeções da demanda por perfil e entradas de histórico. */
-public final class DemandViews {
-    private DemandViews() {}
+public final class VisoesDemanda {
+    private VisoesDemanda() {}
 
     /** Garante que o usuário pode ver a demanda; parceiro sem vínculo recebe 404 (não revela existência). */
-    public static void requireVisible(CurrentUser user, Document demand) {
-        if (Permission.DEMAND_VIEW.allows(user)) return;
-        if (user.has(Role.PARTNER) && partnerWasAssigned(demand, user.organizationId())) return;
-        if (user.has(Role.PARTNER)) throw ApiException.notFound("Demanda");
-        throw ApiException.forbidden();
+    public static void requireVisible(UsuarioAtual user, Document demand) {
+        if (Permissao.DEMAND_VIEW.allows(user)) return;
+        if (user.has(Perfil.PARTNER) && partnerWasAssigned(demand, user.organizationId())) return;
+        if (user.has(Perfil.PARTNER)) throw ExcecaoApi.notFound("Demanda");
+        throw ExcecaoApi.forbidden();
     }
 
     public static boolean partnerWasAssigned(Document demand, ObjectId orgId) {
@@ -37,14 +37,14 @@ public final class DemandViews {
     }
 
     public static Document labels(Document d) {
-        DemandStatus status = DemandStatus.valueOf(d.getString("status"));
-        Priority priority = Priority.valueOf(d.getString("priority"));
+        StatusDemanda status = StatusDemanda.valueOf(d.getString("status"));
+        Prioridade priority = Prioridade.valueOf(d.getString("priority"));
         return d.append("statusLabel", status.label).append("priorityLabel", priority.label);
     }
 
-    public static List<Document> actions(Document d, CurrentUser user) {
-        DemandStatus status = DemandStatus.valueOf(d.getString("status"));
-        return DemandStateMachine.allowedActions(status, user, d.getObjectId("assignedOrgId")).stream()
+    public static List<Document> actions(Document d, UsuarioAtual user) {
+        StatusDemanda status = StatusDemanda.valueOf(d.getString("status"));
+        return MaquinaEstadosDemanda.allowedActions(status, user, d.getObjectId("assignedOrgId")).stream()
                 .map(a -> new Document("action", a.name()).append("label", a.label)
                         .append("requiresJustification", a.requiresJustification)).toList();
     }
@@ -53,7 +53,7 @@ public final class DemandViews {
      * Visão do parceiro: só o necessário para produzir. Sem referência de paciente, notas internas,
      * responsável AACD nem atribuições de outras organizações.
      */
-    public static Document forPartner(Document d, CurrentUser user) {
+    public static Document forPartner(Document d, UsuarioAtual user) {
         ObjectId org = user.organizationId();
         boolean current = isCurrentPartner(d, org);
         Document protocol = d.get("protocol", Document.class);
@@ -98,8 +98,8 @@ public final class DemandViews {
         return copy;
     }
 
-    public static Document history(DemandAction action, String label, DemandStatus from, DemandStatus to,
-                                   CurrentUser user, String justification, ObjectId organizationId, Document data) {
+    public static Document history(AcaoDemanda action, String label, StatusDemanda from, StatusDemanda to,
+                                   UsuarioAtual user, String justification, ObjectId organizationId, Document data) {
         return new Document("at", new Date()).append("action", action == null ? label : action.name())
                 .append("label", action == null ? label : action.label)
                 .append("from", from == null ? null : from.name()).append("to", to == null ? null : to.name())

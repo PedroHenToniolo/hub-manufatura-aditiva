@@ -1,6 +1,6 @@
 // Painel da AACD e relatórios operacionais.
 import { get, query } from '../../api.js';
-import { h, mount, load, table, badge, formatDay, field, onSubmit, isOverdue } from '../../ui.js';
+import { h, mount, load, table, badge, formatDay, field, onSubmit, isOverdue } from '../../interface.js';
 
 function stat(value, labelText, href) {
   const cls = value === 0 ? 'stat stat-zero' : 'stat';

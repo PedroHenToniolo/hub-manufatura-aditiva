@@ -3,7 +3,7 @@ import { get, post, put, query } from '../../api.js';
 import {
   h, mount, load, loading, table, pagination, badge, label, field, onSubmit, formDialog, toast, formatDateTime,
   checkboxes, checkedValues, intOrNull, numberOrNull, alertBox, plural, NOT_INFORMED,
-} from '../../ui.js';
+} from '../../interface.js';
 
 const ROLES = ['ADMIN', 'AACD_STAFF', 'AACD_TECH', 'PARTNER'];
 const ENTITY_LABELS = {

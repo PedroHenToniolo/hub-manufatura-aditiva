@@ -1,4 +1,4 @@
-package hub.common;
+package hub.comum;
 
 import org.junit.jupiter.api.Test;
 
@@ -6,14 +6,14 @@ import java.util.Base64;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class FieldCipherTest {
+class CifraCampoTeste {
     private static final String KEY = Base64.getEncoder().encodeToString("chave-de-teste-com-32-bytes-ok!!".getBytes());
-    private final FieldCipher cipher = FieldCipher.fromBase64(KEY);
+    private final CifraCampo cipher = CifraCampo.fromBase64(KEY);
 
     @Test
     void roundTripKeepsTheValueAndHidesIt() {
         String sealed = cipher.encrypt("contact.phone", "(11) 99999-0000");
-        assertTrue(sealed.startsWith(FieldCipher.PREFIX));
+        assertTrue(sealed.startsWith(CifraCampo.PREFIX));
         assertFalse(sealed.contains("99999"));
         assertEquals("(11) 99999-0000", cipher.decrypt("contact.phone", sealed));
     }
@@ -32,11 +32,11 @@ class FieldCipherTest {
     @Test
     void tamperedValueOrOtherKeyDoesNotOpen() {
         String sealed = cipher.encrypt("contact.name", "Maria");
-        byte[] raw = Base64.getDecoder().decode(sealed.substring(FieldCipher.PREFIX.length()));
+        byte[] raw = Base64.getDecoder().decode(sealed.substring(CifraCampo.PREFIX.length()));
         raw[raw.length - 1] ^= 1;
-        String tampered = FieldCipher.PREFIX + Base64.getEncoder().encodeToString(raw);
+        String tampered = CifraCampo.PREFIX + Base64.getEncoder().encodeToString(raw);
         assertThrows(IllegalStateException.class, () -> cipher.decrypt("contact.name", tampered));
-        FieldCipher other = FieldCipher.fromBase64(Base64.getEncoder().encodeToString("outra-chave-de-teste-32-bytes-!!".getBytes()));
+        CifraCampo other = CifraCampo.fromBase64(Base64.getEncoder().encodeToString("outra-chave-de-teste-32-bytes-!!".getBytes()));
         assertThrows(IllegalStateException.class, () -> other.decrypt("contact.name", sealed));
     }
 
@@ -49,7 +49,7 @@ class FieldCipherTest {
 
     @Test
     void keyMustBe32BytesInBase64() {
-        assertThrows(IllegalArgumentException.class, () -> FieldCipher.fromBase64(Base64.getEncoder().encodeToString(new byte[16])));
-        assertThrows(IllegalArgumentException.class, () -> FieldCipher.fromBase64("não é base64"));
+        assertThrows(IllegalArgumentException.class, () -> CifraCampo.fromBase64(Base64.getEncoder().encodeToString(new byte[16])));
+        assertThrows(IllegalArgumentException.class, () -> CifraCampo.fromBase64("não é base64"));
     }
 }

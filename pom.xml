@@ -55,7 +55,48 @@
 
   <build>
     <finalName>hub-aacd</finalName>
+    <!-- Pastas por tipo na raiz do repositório (README, "Estrutura"): java/ é o código principal,
+         api/ e banco/ entram como fontes extras pelo build-helper, testes/ tem os testes JUnit. -->
+    <sourceDirectory>java</sourceDirectory>
+    <testSourceDirectory>testes</testSourceDirectory>
+    <!-- O Javalin serve o classpath /public: html/ vira a raiz do site e as demais pastas mantêm o nome no endereço. -->
+    <resources>
+      <resource>
+        <directory>html</directory>
+        <targetPath>public</targetPath>
+      </resource>
+      <resource>
+        <directory>css</directory>
+        <targetPath>public/css</targetPath>
+      </resource>
+      <resource>
+        <directory>javascript</directory>
+        <targetPath>public/javascript</targetPath>
+      </resource>
+      <resource>
+        <directory>imagens</directory>
+        <targetPath>public/imagens</targetPath>
+      </resource>
+    </resources>
     <plugins>
+      <plugin>
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>build-helper-maven-plugin</artifactId>
+        <version>3.6.0</version>
+        <executions>
+          <execution>
+            <id>fontes-api-e-banco</id>
+            <phase>generate-sources</phase>
+            <goals><goal>add-source</goal></goals>
+            <configuration>
+              <sources>
+                <source>api</source>
+                <source>banco</source>
+              </sources>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-compiler-plugin</artifactId>
@@ -65,6 +106,12 @@
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-surefire-plugin</artifactId>
         <version>3.5.2</version>
+        <configuration>
+          <!-- As classes de teste terminam em "Teste" (padrão do Maven seria "Test"). -->
+          <includes>
+            <include>**/*Teste.java</include>
+          </includes>
+        </configuration>
       </plugin>
       <!-- Cobertura dos testes: relatório em target/site/jacoco/index.html depois de "mvn test". -->
       <plugin>
@@ -94,7 +141,7 @@
               <createDependencyReducedPom>false</createDependencyReducedPom>
               <transformers>
                 <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
-                  <mainClass>hub.App</mainClass>
+                  <mainClass>hub.Aplicacao</mainClass>
                 </transformer>
                 <transformer implementation="org.apache.maven.plugins.shade.resource.ServicesResourceTransformer"/>
               </transformers>

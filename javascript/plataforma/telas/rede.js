@@ -3,7 +3,7 @@ import { get, post, query } from '../../api.js';
 import {
   h, mount, load, loading, table, pagination, badge, label, field, onSubmit, formDialog, toast, formatDateTime, fileLink, focusTitle,
   NOT_INFORMED, volumeText, plural,
-} from '../../ui.js';
+} from '../../interface.js';
 
 const STATUSES = ['EM_ANALISE', 'PENDENCIAS', 'APROVADO', 'REJEITADO', 'SUSPENSO'];
 

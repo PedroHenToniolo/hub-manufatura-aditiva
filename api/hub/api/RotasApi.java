@@ -1,25 +1,25 @@
-package hub.web;
+package hub.api;
 
 import com.mongodb.client.gridfs.model.GridFSFile;
-import hub.App;
-import hub.admin.Settings;
-import hub.auth.CurrentUser;
-import hub.auth.Permission;
-import hub.auth.Role;
-import hub.common.ApiException;
-import hub.common.Body;
-import hub.common.RateLimiter;
-import hub.common.RequestContext;
-import hub.demands.DemandAction;
-import hub.demands.DemandService;
-import hub.demands.DemandStatus;
-import hub.demands.Priority;
-import hub.files.FileStore;
-import hub.orgs.Accreditation;
-import hub.orgs.PartnerGate;
-import io.javalin.http.Handler;
+import hub.Aplicacao;
+import hub.administracao.Parametros;
+import hub.arquivos.ArmazenamentoArquivos;
+import hub.autenticacao.Perfil;
+import hub.autenticacao.Permissao;
+import hub.autenticacao.UsuarioAtual;
+import hub.comum.ContextoRequisicao;
+import hub.comum.CorpoRequisicao;
+import hub.comum.ExcecaoApi;
+import hub.comum.LimitadorTaxa;
+import hub.demandas.AcaoDemanda;
+import hub.demandas.Prioridade;
+import hub.demandas.ServicoDemandas;
+import hub.demandas.StatusDemanda;
+import hub.parceiros.BloqueioParceiro;
+import hub.parceiros.Credenciamento;
 import io.javalin.Javalin;
 import io.javalin.http.Context;
+import io.javalin.http.Handler;
 import org.bson.Document;
 
 import java.time.Clock;
@@ -28,15 +28,15 @@ import java.time.format.DateTimeParseException;
 import java.util.Arrays;
 import java.util.Map;
 
-import static hub.web.Web.*;
+import static hub.api.Web.*;
 
-/** Índice completo da API REST. Documentação: docs/API.md. */
-public final class ApiRoutes {
-    private ApiRoutes() {}
+/** Índice completo da API REST. Documentação: documentacao/API.md. */
+public final class RotasApi {
+    private RotasApi() {}
 
-    public static void register(Javalin app, App.Services s) {
-        RateLimiter authLimiter = new RateLimiter(s.config().authRateLimit(), 5 * 60_000, Clock.systemUTC());
-        RateLimiter registerLimiter = new RateLimiter(s.config().registerRateLimit(), 60 * 60_000, Clock.systemUTC());
+    public static void register(Javalin app, Aplicacao.Services s) {
+        LimitadorTaxa authLimiter = new LimitadorTaxa(s.config().authRateLimit(), 5 * 60_000, Clock.systemUTC());
+        LimitadorTaxa registerLimiter = new LimitadorTaxa(s.config().registerRateLimit(), 60 * 60_000, Clock.systemUTC());
         boolean secure = s.config().cookieSecure();
         int hours = s.config().sessionHours();
 
@@ -46,36 +46,36 @@ public final class ApiRoutes {
             json(ctx, Map.of("status", "ok"));
         });
         app.get("/api/public/catalog", ctx -> json(ctx, new Document("technologies", s.settings().technologies())
-                .append("materials", s.settings().materials()).append("partnerTypes", Settings.PARTNER_TYPES)
-                .append("municipalities", Settings.MUNICIPALITIES.keySet().stream().sorted().toList())
+                .append("materials", s.settings().materials()).append("partnerTypes", Parametros.PARTNER_TYPES)
+                .append("municipalities", Parametros.MUNICIPALITIES.keySet().stream().sorted().toList())
                 .append("allowedExtensions", s.settings().allowedExtensions())
                 .append("uploadMaxMb", s.config().uploadMaxBytes() / 1024 / 1024)
                 .append("demoMode", s.config().seedDemo())));
         app.get("/api/public/overview", ctx -> json(ctx, s.reports().publicOverview()));
         app.post("/api/public/partners", ctx -> {
-            registerLimiter.check("register:" + RequestContext.ip());
+            registerLimiter.check("register:" + ContextoRequisicao.ip());
             created(ctx, s.partners().register(body(ctx)));
         });
 
         app.post("/api/auth/login", ctx -> {
-            authLimiter.check("login:" + RequestContext.ip());
-            Body b = body(ctx);
+            authLimiter.check("login:" + ContextoRequisicao.ip());
+            CorpoRequisicao b = body(ctx);
             String email = b.email("email", true);
             String password = b.text("password", 1, 128);
             b.validate();
-            var login = s.auth().login(email, password, RequestContext.ip());
-            HttpSetup.setSessionCookie(ctx, login.token(), secure, hours);
+            var login = s.auth().login(email, password, ContextoRequisicao.ip());
+            ConfiguracaoHttp.setSessionCookie(ctx, login.token(), secure, hours);
             json(ctx, me(s, login.user()));
         });
         app.post("/api/auth/logout", ctx -> {
             s.auth().logout(sessionToken(ctx), userOrNull(ctx));
-            HttpSetup.clearSessionCookie(ctx, secure);
+            ConfiguracaoHttp.clearSessionCookie(ctx, secure);
             ctx.status(204);
         });
         app.get("/api/auth/me", ctx -> json(ctx, me(s, user(ctx))));
         app.post("/api/auth/password/forgot", ctx -> {
-            authLimiter.check("forgot:" + RequestContext.ip());
-            Body b = body(ctx);
+            authLimiter.check("forgot:" + ContextoRequisicao.ip());
+            CorpoRequisicao b = body(ctx);
             String email = b.email("email", true);
             b.validate();
             s.auth().requestReset(email);
@@ -84,8 +84,8 @@ public final class ApiRoutes {
                     + "Se não receber, peça um link de redefinição ao administrador da plataforma."));
         });
         app.post("/api/auth/password/reset", ctx -> {
-            authLimiter.check("reset:" + RequestContext.ip());
-            Body b = body(ctx);
+            authLimiter.check("reset:" + ContextoRequisicao.ip());
+            CorpoRequisicao b = body(ctx);
             String token = b.text("token", 20, 100);
             String password = b.text("password", 1, 128);
             b.validate();
@@ -93,8 +93,8 @@ public final class ApiRoutes {
             ctx.status(204);
         });
         app.post("/api/auth/password/change", ctx -> {
-            CurrentUser u = user(ctx);
-            Body b = body(ctx);
+            UsuarioAtual u = user(ctx);
+            CorpoRequisicao b = body(ctx);
             String current = b.text("currentPassword", 1, 128);
             String next = b.text("newPassword", 1, 128);
             b.validate();
@@ -124,24 +124,24 @@ public final class ApiRoutes {
         });
         // Parceiro sem credenciamento aprovado não usa trabalhos: vale para a lista e para qualquer rota de demanda.
         Handler jobsGate = ctx -> {
-            CurrentUser u = userOrNull(ctx);
-            if (u != null) PartnerGate.requireJobsAccess(s.db(), u);
+            UsuarioAtual u = userOrNull(ctx);
+            if (u != null) BloqueioParceiro.requireJobsAccess(s.db(), u);
         };
         app.before("/api/my/jobs", jobsGate);
         app.before("/api/demands/*", jobsGate);
         app.get("/api/my/jobs", ctx -> json(ctx, s.demands().partnerJobs(user(ctx), query(ctx, "view"), page(ctx))));
 
         // ---- Demandas (AACD; parceiro acessa as suas pelo mesmo detalhe) --------------------
-        app.get("/api/demands", ctx -> json(ctx, s.demands().list(user(ctx), new DemandService.ListFilter(
-                query(ctx, "q"), queryEnum(ctx, "status", DemandStatus.class), queryEnum(ctx, "priority", Priority.class),
+        app.get("/api/demands", ctx -> json(ctx, s.demands().list(user(ctx), new ServicoDemandas.ListFilter(
+                query(ctx, "q"), queryEnum(ctx, "status", StatusDemanda.class), queryEnum(ctx, "priority", Prioridade.class),
                 "true".equals(query(ctx, "overdue")), "true".equals(query(ctx, "pendingFiles")), query(ctx, "view"), page(ctx)))));
         app.post("/api/demands", ctx -> created(ctx, s.demands().create(user(ctx), body(ctx))));
         app.get("/api/demands/options", ctx -> {
-            Permission.DEMAND_VIEW.require(user(ctx));
-            json(ctx, new Document("statuses", Arrays.stream(DemandStatus.values())
+            Permissao.DEMAND_VIEW.require(user(ctx));
+            json(ctx, new Document("statuses", Arrays.stream(StatusDemanda.values())
                     .map(st -> new Document("value", st.name()).append("label", st.label)).toList())
-                    .append("priorities", Arrays.stream(Priority.values()).map(p -> new Document("value", p.name()).append("label", p.label)).toList())
-                    .append("occurrenceTypes", DemandService.OCCURRENCE_TYPES)
+                    .append("priorities", Arrays.stream(Prioridade.values()).map(p -> new Document("value", p.name()).append("label", p.label)).toList())
+                    .append("occurrenceTypes", ServicoDemandas.OCCURRENCE_TYPES)
                     .append("protocols", s.protocols().options(user(ctx))));
         });
         app.get("/api/demands/{id}", ctx -> json(ctx, s.demands().get(user(ctx), id(ctx, "id", "Demanda"))));
@@ -149,17 +149,17 @@ public final class ApiRoutes {
         app.post("/api/demands/{id}/files", ctx -> created(ctx, s.demands().uploadFile(user(ctx), id(ctx, "id", "Demanda"),
                 upload(ctx), formField(ctx, "name", 120))));
         app.post("/api/demands/{id}/files/{fileId}/homologate", ctx -> {
-            CurrentUser u = user(ctx);
-            Body b = body(ctx);
+            UsuarioAtual u = user(ctx);
+            CorpoRequisicao b = body(ctx);
             String note = b.optText("note", 1000);
             b.validate();
             json(ctx, s.demands().homologateFile(u, id(ctx, "id", "Demanda"), id(ctx, "fileId", "Arquivo"), note));
         });
         app.get("/api/demands/{id}/matches", ctx -> json(ctx, s.demands().matches(user(ctx), id(ctx, "id", "Demanda"))));
         app.post("/api/demands/{id}/actions/{action}", ctx -> {
-            CurrentUser u = user(ctx);
-            DemandAction action = Arrays.stream(DemandAction.values()).filter(a -> a.name().equals(ctx.pathParam("action")))
-                    .findFirst().orElseThrow(() -> ApiException.notFound("Ação"));
+            UsuarioAtual u = user(ctx);
+            AcaoDemanda action = Arrays.stream(AcaoDemanda.values()).filter(a -> a.name().equals(ctx.pathParam("action")))
+                    .findFirst().orElseThrow(() -> ExcecaoApi.notFound("Ação"));
             json(ctx, s.workflow().transition(u, id(ctx, "id", "Demanda"), action, body(ctx)));
         });
         app.post("/api/demands/{id}/occurrences", ctx -> created(ctx, s.demands().addOccurrence(user(ctx), id(ctx, "id", "Demanda"), body(ctx))));
@@ -170,20 +170,20 @@ public final class ApiRoutes {
         app.get("/api/dashboard", ctx -> json(ctx, s.reports().aacdDashboard(user(ctx))));
         app.get("/api/reports", ctx -> json(ctx, s.reports().operational(user(ctx), queryDate(ctx, "from"), queryDate(ctx, "to"))));
         app.get("/api/partners", ctx -> json(ctx, s.network().listPartners(user(ctx),
-                queryEnum(ctx, "status", Accreditation.Status.class), query(ctx, "q"), query(ctx, "city"), page(ctx))));
+                queryEnum(ctx, "status", Credenciamento.Status.class), query(ctx, "q"), query(ctx, "city"), page(ctx))));
         app.get("/api/partners/{id}", ctx -> json(ctx, s.network().partner(user(ctx), id(ctx, "id", "Parceiro"))));
         app.post("/api/partners/{id}/precheck", ctx -> json(ctx, s.network().recheck(user(ctx), id(ctx, "id", "Parceiro"))));
         app.post("/api/partners/{id}/accreditation/{action}", ctx -> {
-            CurrentUser u = user(ctx);
-            Accreditation.Action action = Arrays.stream(Accreditation.Action.values())
-                    .filter(a -> a.name().equals(ctx.pathParam("action"))).findFirst().orElseThrow(() -> ApiException.notFound("Ação"));
-            Body b = body(ctx);
+            UsuarioAtual u = user(ctx);
+            Credenciamento.Action action = Arrays.stream(Credenciamento.Action.values())
+                    .filter(a -> a.name().equals(ctx.pathParam("action"))).findFirst().orElseThrow(() -> ExcecaoApi.notFound("Ação"));
+            CorpoRequisicao b = body(ctx);
             String justification = b.text("justification", 5, 2000);
             b.validate();
             json(ctx, s.network().decide(u, id(ctx, "id", "Parceiro"), action, justification));
         });
         app.get("/api/network/printers", ctx -> json(ctx, s.network().inventory(user(ctx), query(ctx, "technology"),
-                query(ctx, "material"), query(ctx, "status"), queryEnum(ctx, "accreditation", Accreditation.Status.class),
+                query(ctx, "material"), query(ctx, "status"), queryEnum(ctx, "accreditation", Credenciamento.Status.class),
                 query(ctx, "city"), page(ctx))));
 
         app.get("/api/protocols", ctx -> json(ctx, s.protocols().list(user(ctx), query(ctx, "q"), page(ctx))));
@@ -204,13 +204,13 @@ public final class ApiRoutes {
         // ---- Arquivos -----------------------------------------------------------------------
         app.get("/api/files/{id}", ctx -> {
             GridFSFile file = s.fileAccess().authorize(user(ctx), id(ctx, "id", "Arquivo"));
-            ctx.header("Content-Disposition", FileStore.contentDisposition(file.getFilename()));
+            ctx.header("Content-Disposition", ArmazenamentoArquivos.contentDisposition(file.getFilename()));
             ctx.contentType("application/octet-stream");
             ctx.result(s.files().open(file.getObjectId()));
         });
 
         // ---- Administração ------------------------------------------------------------------
-        app.get("/api/admin/users", ctx -> json(ctx, s.admin().users(user(ctx), query(ctx, "q"), queryEnum(ctx, "role", Role.class), page(ctx))));
+        app.get("/api/admin/users", ctx -> json(ctx, s.admin().users(user(ctx), query(ctx, "q"), queryEnum(ctx, "role", Perfil.class), page(ctx))));
         app.post("/api/admin/users", ctx -> created(ctx, s.admin().createUser(user(ctx), body(ctx))));
         app.put("/api/admin/users/{id}", ctx -> json(ctx, s.admin().updateUser(user(ctx), id(ctx, "id", "Usuário"), body(ctx))));
         app.post("/api/admin/users/{id}/reset-link", ctx -> json(ctx, s.admin().resetLink(user(ctx), id(ctx, "id", "Usuário"))));
@@ -218,31 +218,31 @@ public final class ApiRoutes {
         app.post("/api/admin/organizations", ctx -> created(ctx, s.admin().createOrganization(user(ctx), body(ctx))));
         app.put("/api/admin/organizations/{id}", ctx -> json(ctx, s.admin().updateOrganization(user(ctx), id(ctx, "id", "Instituição"), body(ctx))));
         app.get("/api/admin/settings", ctx -> {
-            Permission.SETTINGS_MANAGE.require(user(ctx));
+            Permissao.SETTINGS_MANAGE.require(user(ctx));
             json(ctx, s.settings().get());
         });
         app.put("/api/admin/settings", ctx -> {
-            CurrentUser admin = user(ctx);
-            Permission.SETTINGS_MANAGE.require(admin);
+            UsuarioAtual admin = user(ctx);
+            Permissao.SETTINGS_MANAGE.require(admin);
             Document updated = s.settings().update(body(ctx));
             s.audit().record(admin, "SETTINGS_UPDATED", "settings", null, null);
             json(ctx, updated);
         });
         app.get("/api/admin/audit", ctx -> {
-            Permission.AUDIT_VIEW.require(user(ctx));
+            Permissao.AUDIT_VIEW.require(user(ctx));
             json(ctx, s.audit().list(query(ctx, "action"), query(ctx, "entityType"), query(ctx, "actor"),
                     queryDate(ctx, "from"), queryDate(ctx, "to"), page(ctx)));
         });
     }
 
-    private static Document me(App.Services s, CurrentUser u) {
+    private static Document me(Aplicacao.Services s, UsuarioAtual u) {
         Document org = u.organizationId() == null ? null : s.db().organizations.find(new Document("_id", u.organizationId()))
                 .projection(new Document("name", 1).append("kind", 1).append("accreditation.status", 1)).first();
         return new Document("id", u.id()).append("name", u.name()).append("email", u.email())
                 .append("roles", u.roles().stream().map(Enum::name).sorted().toList())
                 .append("roleLabels", u.roles().stream().map(r -> r.label).sorted().toList())
                 .append("organization", org).append("orgManager", u.orgManager())
-                .append("permissions", Arrays.stream(Permission.values()).filter(p -> p.allows(u)).map(Enum::name).toList())
+                .append("permissions", Arrays.stream(Permissao.values()).filter(p -> p.allows(u)).map(Enum::name).toList())
                 .append("demoMode", s.config().seedDemo());
     }
 
@@ -250,12 +250,12 @@ public final class ApiRoutes {
         try {
             return Integer.parseInt(ctx.pathParam("n"));
         } catch (NumberFormatException e) {
-            throw ApiException.notFound("Versão");
+            throw ExcecaoApi.notFound("Versão");
         }
     }
 
     private static String justification(Context ctx) {
-        Body b = body(ctx);
+        CorpoRequisicao b = body(ctx);
         String j = b.text("justification", 5, 2000);
         b.validate();
         return j;
@@ -266,7 +266,7 @@ public final class ApiRoutes {
         try {
             return v == null ? null : LocalDate.parse(v);
         } catch (DateTimeParseException e) {
-            throw ApiException.badRequest("Data inválida em " + name + " (use AAAA-MM-DD).");
+            throw ExcecaoApi.badRequest("Data inválida em " + name + " (use AAAA-MM-DD).");
         }
     }
 }

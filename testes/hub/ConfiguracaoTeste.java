@@ -6,18 +6,18 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class ConfigTest {
+class ConfiguracaoTeste {
 
     @Test
     void encryptionKeyIsRequired() {
-        IllegalStateException e = assertThrows(IllegalStateException.class, () -> Config.from(Map.of("APP_ENV", "dev")).fieldCipher());
+        IllegalStateException e = assertThrows(IllegalStateException.class, () -> Configuracao.from(Map.of("APP_ENV", "dev")).fieldCipher());
         assertTrue(e.getMessage().contains("DATA_ENCRYPTION_KEY"));
     }
 
     @Test
     void publicExampleKeyIsRefusedInProduction() {
-        Map<String, String> example = Map.of("APP_ENV", "prod", "DATA_ENCRYPTION_KEY", Config.EXAMPLE_DATA_KEY);
-        assertThrows(IllegalStateException.class, () -> Config.from(example).fieldCipher());
-        assertNotNull(Config.from(Map.of("APP_ENV", "dev", "DATA_ENCRYPTION_KEY", Config.EXAMPLE_DATA_KEY)).fieldCipher());
+        Map<String, String> example = Map.of("APP_ENV", "prod", "DATA_ENCRYPTION_KEY", Configuracao.EXAMPLE_DATA_KEY);
+        assertThrows(IllegalStateException.class, () -> Configuracao.from(example).fieldCipher());
+        assertNotNull(Configuracao.from(Map.of("APP_ENV", "dev", "DATA_ENCRYPTION_KEY", Configuracao.EXAMPLE_DATA_KEY)).fieldCipher());
     }
 }

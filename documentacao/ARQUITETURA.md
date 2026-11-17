@@ -8,11 +8,12 @@ Monólito modular em Java. Um único processo serve a API REST (`/api/...`) e os
 Navegador (HTML + CSS + JS puro)
         │  HTTPS, cookie de sessão HttpOnly, JSON
         ▼
-Javalin (hub.App)
+Javalin (hub.Aplicacao)
   ├─ filtros: request-id, cabeçalhos de segurança, origem/CSRF, sessão, limites
-  ├─ módulos: auth · orgs (parceiros, credenciamento, impressoras, equipe) · protocols
-  │           demands (estados, arquivos, inspeção) · matching · reports · admin · audit · files
-  └─ regras puras (sem I/O): DemandStateMachine, Matcher, Precheck, AccessPolicy, Validation
+  ├─ módulos: autenticacao · parceiros (credenciamento, impressoras, equipe) · protocolos
+  │           demandas (estados, arquivos, inspeção) · recomendacao · relatorios · administracao
+  │           auditoria · arquivos · api (rotas e filtros HTTP) · banco (MongoDB)
+  └─ regras puras (sem I/O): MaquinaEstadosDemanda, Recomendador, PreVerificacao, AccessPolicy, Validation
         │
         ▼
 MongoDB (coleções + GridFS para arquivos)
@@ -69,6 +70,6 @@ Cada módulo tem um *service* (regras + persistência) e um *routes* (HTTP → s
 
 ### ADR-009: Contato do parceiro criptografado na aplicação
 **Contexto:** o banco publicado aceita conexões de qualquer IP (o Vercel não oferece IP fixo) e fica protegido só pela senha do usuário do banco. O Atlas já criptografa o disco, mas quem tiver essa senha lê os documentos.
-**Decisão:** `contact.name` e `contact.phone` das organizações são gravados com AES-256-GCM (`FieldCipher`, IV aleatório de 12 bytes, nome do campo como dado associado), no formato `enc:v1:<Base64>`. A chave vem de `DATA_ENCRYPTION_KEY`; sem ela a aplicação não inicia, e a chave de exemplo do `.env.example` é recusada em produção. Na inicialização, contatos antigos em texto são criptografados e uma chave que não abre os dados gravados impede a partida.
+**Decisão:** `contact.name` e `contact.phone` das organizações são gravados com AES-256-GCM (`CifraCampo`, IV aleatório de 12 bytes, nome do campo como dado associado), no formato `enc:v1:<Base64>`. A chave vem de `DATA_ENCRYPTION_KEY`; sem ela a aplicação não inicia, e a chave de exemplo do `.env.example` é recusada em produção. Na inicialização, contatos antigos em texto são criptografados e uma chave que não abre os dados gravados impede a partida.
 **Fora do escopo, de propósito:** `contact.email` e `users.email` (login, unicidade e busca) e os nomes de usuário e de organização (listas, buscas, ordenação e auditoria). O nome do responsável também existe em `users.name`, legível.
 **Consequências:** perder a chave torna os contatos ilegíveis; troca de chave exige uma migração que ainda não existe; campos criptografados não podem ser pesquisados.

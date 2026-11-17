@@ -1,6 +1,6 @@
-package hub.auth;
+package hub.autenticacao;
 
-public enum Role {
+public enum Perfil {
     ADMIN("Administrador"),
     AACD_STAFF("Equipe AACD"),
     AACD_TECH("Responsável técnico/clínico AACD"),
@@ -8,5 +8,5 @@ public enum Role {
 
     public final String label;
 
-    Role(String label) { this.label = label; }
+    Perfil(String label) { this.label = label; }
 }

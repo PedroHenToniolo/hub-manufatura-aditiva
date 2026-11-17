@@ -1,6 +1,6 @@
-package hub.demands;
+package hub.demandas;
 
-public enum DemandStatus {
+public enum StatusDemanda {
     RASCUNHO("Rascunho"),
     ABERTA("Demanda aberta"),
     AGUARDANDO_ACEITE("Aguardando aceite"),
@@ -18,9 +18,9 @@ public enum DemandStatus {
 
     /** Nomes das situações em que o trabalho está com um parceiro (reserva de impressora, carga, downloads). */
     public static final java.util.List<String> WITH_PARTNER = java.util.Arrays.stream(values())
-            .filter(DemandStatus::isWithPartner).map(Enum::name).toList();
+            .filter(StatusDemanda::isWithPartner).map(Enum::name).toList();
 
-    DemandStatus(String label) { this.label = label; }
+    StatusDemanda(String label) { this.label = label; }
 
     public boolean isFinal() { return this == CONCLUIDA || this == CANCELADA; }
 

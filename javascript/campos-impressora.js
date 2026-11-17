@@ -1,5 +1,5 @@
 // Campos de impressora, usados no cadastro público e na área do parceiro.
-import { h, field, checkboxes, checkedValues, intOrNull, numberOrNull, label } from './ui.js';
+import { h, field, checkboxes, checkedValues, intOrNull, numberOrNull, label } from './interface.js';
 
 /** Bloco de campos de uma impressora; prefix diferencia nomes quando há várias no mesmo formulário. */
 export function printerFields(catalog, prefix = '', printer = {}) {

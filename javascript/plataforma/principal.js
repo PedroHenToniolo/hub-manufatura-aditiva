@@ -1,14 +1,14 @@
 // Shell da aplicação autenticada: sessão, menu por perfil e roteamento por hash.
 import { get, post } from '../api.js';
-import { h, mount, errorState, alertBox, focusTitle } from '../ui.js';
-import * as aacd from './views/aacd.js';
-import * as demands from './views/demands.js';
-import * as demandDetail from './views/demand-detail.js';
-import * as network from './views/network.js';
-import * as protocols from './views/protocols.js';
-import * as partner from './views/partner.js';
-import * as admin from './views/admin.js';
-import * as account from './views/account.js';
+import { h, mount, errorState, alertBox, focusTitle } from '../interface.js';
+import * as aacd from './telas/aacd.js';
+import * as demands from './telas/demandas.js';
+import * as demandDetail from './telas/detalhe-demanda.js';
+import * as network from './telas/rede.js';
+import * as protocols from './telas/protocolos.js';
+import * as partner from './telas/parceiro.js';
+import * as admin from './telas/administracao.js';
+import * as account from './telas/conta.js';
 
 const can = (me, p) => me.permissions.includes(p);
 const isPartner = (me) => me.roles.includes('PARTNER');

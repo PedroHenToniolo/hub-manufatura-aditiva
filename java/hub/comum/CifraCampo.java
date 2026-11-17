@@ -1,21 +1,21 @@
-package hub.common;
+package hub.comum;
 
-import javax.crypto.Cipher;
-import javax.crypto.spec.GCMParameterSpec;
-import javax.crypto.spec.SecretKeySpec;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.SecureRandom;
 import java.util.Arrays;
 import java.util.Base64;
+import javax.crypto.Cipher;
+import javax.crypto.spec.GCMParameterSpec;
+import javax.crypto.spec.SecretKeySpec;
 
 /**
  * Criptografia AES-256-GCM de campos pessoais que o sistema não pesquisa (ADR-009).
  * Valor gravado: "enc:v1:" + Base64(IV de 12 bytes + texto cifrado com a etiqueta de autenticação).
  * O nome do campo entra como dado associado: um valor copiado para outro campo não abre.
  */
-public final class FieldCipher {
+public final class CifraCampo {
     public static final String PREFIX = "enc:v1:";
     private static final int IV_BYTES = 12;
     private static final int TAG_BITS = 128;
@@ -23,19 +23,19 @@ public final class FieldCipher {
     private final SecretKeySpec key;
     private final SecureRandom random = new SecureRandom();
 
-    public FieldCipher(byte[] key) {
+    public CifraCampo(byte[] key) {
         if (key == null || key.length != 32) throw new IllegalArgumentException("A chave deve ter 32 bytes (AES-256).");
         this.key = new SecretKeySpec(key, "AES");
     }
 
-    public static FieldCipher fromBase64(String base64) {
+    public static CifraCampo fromBase64(String base64) {
         byte[] raw;
         try {
             raw = Base64.getDecoder().decode(base64.strip());
         } catch (IllegalArgumentException e) {
             throw new IllegalArgumentException("A chave deve estar em Base64.", e);
         }
-        return new FieldCipher(raw);
+        return new CifraCampo(raw);
     }
 
     public static boolean isSealed(String value) { return value != null && value.startsWith(PREFIX); }

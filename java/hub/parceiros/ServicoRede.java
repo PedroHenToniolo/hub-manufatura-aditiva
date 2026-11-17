@@ -1,18 +1,18 @@
-package hub.orgs;
+package hub.parceiros;
 
 import com.mongodb.client.model.Aggregates;
 import com.mongodb.client.model.Facet;
 import com.mongodb.client.model.Updates;
-import hub.admin.Settings;
-import hub.audit.Audit;
-import hub.auth.CurrentUser;
-import hub.auth.Permission;
-import hub.common.ApiException;
-import hub.common.Db;
-import hub.common.FieldCipher;
-import hub.common.Json;
-import hub.common.Page;
-import hub.demands.DemandStatus;
+import hub.administracao.Parametros;
+import hub.auditoria.Auditoria;
+import hub.autenticacao.Permissao;
+import hub.autenticacao.UsuarioAtual;
+import hub.banco.BancoDados;
+import hub.comum.CifraCampo;
+import hub.comum.ExcecaoApi;
+import hub.comum.Json;
+import hub.comum.Pagina;
+import hub.demandas.StatusDemanda;
 import org.bson.Document;
 import org.bson.conversions.Bson;
 import org.bson.types.ObjectId;
@@ -29,21 +29,21 @@ import static com.mongodb.client.model.Filters.*;
 import static com.mongodb.client.model.Sorts.ascending;
 
 /** Visão da AACD sobre a rede: parceiros, credenciamento e inventário de equipamentos. */
-public final class NetworkService {
-    private final Db db;
-    private final Settings settings;
-    private final Audit audit;
-    private final FieldCipher cipher;
+public final class ServicoRede {
+    private final BancoDados db;
+    private final Parametros settings;
+    private final Auditoria audit;
+    private final CifraCampo cipher;
 
-    public NetworkService(Db db, Settings settings, Audit audit, FieldCipher cipher) {
+    public ServicoRede(BancoDados db, Parametros settings, Auditoria audit, CifraCampo cipher) {
         this.db = db;
         this.settings = settings;
         this.audit = audit;
         this.cipher = cipher;
     }
 
-    public Document listPartners(CurrentUser user, Accreditation.Status status, String q, String city, Page page) {
-        Permission.NETWORK_VIEW.require(user);
+    public Document listPartners(UsuarioAtual user, Credenciamento.Status status, String q, String city, Pagina page) {
+        Permissao.NETWORK_VIEW.require(user);
         List<Bson> f = new ArrayList<>(List.of(eq("kind", "PARTNER")));
         if (status != null) f.add(eq("accreditation.status", status.name()));
         if (q != null) f.add(regex("name", Pattern.compile(Pattern.quote(q), Pattern.CASE_INSENSITIVE)));
@@ -60,47 +60,47 @@ public final class NetworkService {
         return result;
     }
 
-    public Document partner(CurrentUser user, ObjectId orgId) {
-        Permission.NETWORK_VIEW.require(user);
+    public Document partner(UsuarioAtual user, ObjectId orgId) {
+        Permissao.NETWORK_VIEW.require(user);
         Document org = requirePartner(orgId);
         org.append("printers", db.printers.find(eq("organizationId", orgId)).sort(ascending("name")).into(new ArrayList<>()));
         org.append("team", db.users.find(eq("organizationId", orgId))
                 .projection(new Document("name", 1).append("orgManager", 1).append("active", 1))
                 .sort(ascending("name")).into(new ArrayList<>()));
-        List<String> active = DemandStatus.WITH_PARTNER;
+        List<String> active = StatusDemanda.WITH_PARTNER;
         org.append("activeJobs", db.demands.countDocuments(and(eq("assignedOrgId", orgId), in("status", active))));
         org.append("completedJobs", db.demands.countDocuments(and(eq("assignedOrgId", orgId), eq("status", "CONCLUIDA"))));
         org.append("allowedActions", allowedActions(user, org));
-        org.append("precheckDisclaimer", Precheck.DISCLAIMER);
-        return Contacts.open(cipher, org);
+        org.append("precheckDisclaimer", PreVerificacao.DISCLAIMER);
+        return Contatos.open(cipher, org);
     }
 
     /** Recalcula a pré-verificação com a configuração atual (ex.: após mudar requisitos). */
-    public Document recheck(CurrentUser user, ObjectId orgId) {
-        Permission.ACCREDITATION_PENDENCY.require(user);
+    public Document recheck(UsuarioAtual user, ObjectId orgId) {
+        Permissao.ACCREDITATION_PENDENCY.require(user);
         Document org = requirePartner(orgId);
-        Document stored = PartnerService.toDocument(PartnerService.computePrecheck(db, settings, org));
+        Document stored = ServicoParceiros.toDocument(ServicoParceiros.computePrecheck(db, settings, org));
         db.organizations.updateOne(eq("_id", orgId), Updates.set("accreditation.precheck", stored));
         return partner(user, orgId);
     }
 
-    public Document decide(CurrentUser user, ObjectId orgId, Accreditation.Action action, String justification) {
-        if (action == Accreditation.Action.SUBMIT) throw ApiException.forbidden();
+    public Document decide(UsuarioAtual user, ObjectId orgId, Credenciamento.Action action, String justification) {
+        if (action == Credenciamento.Action.SUBMIT) throw ExcecaoApi.forbidden();
         Document org = requirePartner(orgId);
         if (justification == null) {
-            throw ApiException.validation(Map.of("justification", "Informe a justificativa da decisão."));
+            throw ExcecaoApi.validation(Map.of("justification", "Informe a justificativa da decisão."));
         }
-        boolean passed = PartnerService.computePrecheck(db, settings, org).passed();
+        boolean passed = ServicoParceiros.computePrecheck(db, settings, org).passed();
         applyAccreditation(db, audit, user, org, action, justification, passed);
         return partner(user, orgId);
     }
 
     /** Aplica uma transição de credenciamento com atualização condicional e registro da decisão. */
-    static Document applyAccreditation(Db db, Audit audit, CurrentUser user, Document org,
-                                       Accreditation.Action action, String justification, boolean precheckPassed) {
+    static Document applyAccreditation(BancoDados db, Auditoria audit, UsuarioAtual user, Document org,
+                                       Credenciamento.Action action, String justification, boolean precheckPassed) {
         ObjectId orgId = org.getObjectId("_id");
-        Accreditation.Status current = Accreditation.Status.valueOf(org.get("accreditation", Document.class).getString("status"));
-        Accreditation.Status next = Accreditation.authorize(action, current, user, orgId, precheckPassed);
+        Credenciamento.Status current = Credenciamento.Status.valueOf(org.get("accreditation", Document.class).getString("status"));
+        Credenciamento.Status next = Credenciamento.authorize(action, current, user, orgId, precheckPassed);
         Document decision = new Document("action", action.name()).append("label", action.label)
                 .append("from", current.name()).append("to", next.name())
                 .append("by", user.id()).append("byName", user.name()).append("at", new Date())
@@ -109,15 +109,15 @@ public final class NetworkService {
                 Updates.combine(Updates.set("accreditation.status", next.name()),
                         Updates.push("accreditation.decisions", decision), Updates.set("updatedAt", new Date())))
                 .getModifiedCount();
-        if (changed == 0) throw ApiException.conflict("O credenciamento foi alterado por outra pessoa. Recarregue a página.");
+        if (changed == 0) throw ExcecaoApi.conflict("O credenciamento foi alterado por outra pessoa. Recarregue a página.");
         audit.record(user, "ACCREDITATION_" + action.name(), "organization", orgId,
                 new Document("from", current.name()).append("to", next.name()).append("justification", justification));
         return decision;
     }
 
-    public Document inventory(CurrentUser user, String technology, String material, String status,
-                              Accreditation.Status accreditation, String city, Page page) {
-        Permission.NETWORK_VIEW.require(user);
+    public Document inventory(UsuarioAtual user, String technology, String material, String status,
+                              Credenciamento.Status accreditation, String city, Pagina page) {
+        Permissao.NETWORK_VIEW.require(user);
         List<Bson> printerFilter = new ArrayList<>();
         if (technology != null) printerFilter.add(eq("technology", technology));
         if (material != null) printerFilter.add(eq("materials", material));
@@ -151,10 +151,10 @@ public final class NetworkService {
         return page.result((List<?>) Json.api(items), total).append("summary", summary);
     }
 
-    private List<Document> allowedActions(CurrentUser user, Document org) {
-        Accreditation.Status current = Accreditation.Status.valueOf(org.get("accreditation", Document.class).getString("status"));
+    private List<Document> allowedActions(UsuarioAtual user, Document org) {
+        Credenciamento.Status current = Credenciamento.Status.valueOf(org.get("accreditation", Document.class).getString("status"));
         List<Document> out = new ArrayList<>();
-        for (Accreditation.Action a : Accreditation.Action.values()) {
+        for (Credenciamento.Action a : Credenciamento.Action.values()) {
             if (a.permission != null && a.permission.allows(user) && a.from.contains(current)) {
                 out.add(new Document("action", a.name()).append("label", a.label));
             }
@@ -174,7 +174,7 @@ public final class NetworkService {
 
     private Document requirePartner(ObjectId orgId) {
         Document org = db.organizations.find(and(eq("_id", orgId), eq("kind", "PARTNER"))).first();
-        if (org == null) throw ApiException.notFound("Parceiro");
+        if (org == null) throw ExcecaoApi.notFound("Parceiro");
         return org;
     }
 }

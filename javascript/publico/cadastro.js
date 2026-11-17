@@ -1,6 +1,6 @@
 import { get, post } from '../api.js';
-import { h, mount, field, onSubmit, intOrNull, numberOrNull, alertBox, badge, errorState, label } from '../ui.js';
-import { printerFields, readPrinter } from '../printer-fields.js';
+import { h, mount, field, onSubmit, intOrNull, numberOrNull, alertBox, badge, errorState, label } from '../interface.js';
+import { printerFields, readPrinter } from '../campos-impressora.js';
 
 const root = document.getElementById('cadastro');
 

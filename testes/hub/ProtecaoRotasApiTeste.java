@@ -10,7 +10,7 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** Percorre todas as rotas registradas: sem sessão, só a lista pública abaixo responde. */
-class RouteProtectionApiTest extends ApiTestBase {
+class ProtecaoRotasApiTeste extends BaseTesteApi {
 
     private static final Set<String> PUBLIC = Set.of(
             "GET /api/health", "GET /api/public/catalog", "GET /api/public/overview", "POST /api/public/partners",

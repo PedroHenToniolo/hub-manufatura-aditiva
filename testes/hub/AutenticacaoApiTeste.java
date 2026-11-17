@@ -14,7 +14,7 @@ import static com.mongodb.client.model.Filters.ne;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class AuthApiTest extends ApiTestBase {
+class AutenticacaoApiTeste extends BaseTesteApi {
 
     @Test
     void loginSetsHttpOnlyStrictCookieAndReturnsProfile() {

@@ -1,6 +1,6 @@
 # API REST
 
-Base: `/api`. JSON em UTF-8. Datas de calendário como `AAAA-MM-DD`; instantes em ISO-8601 UTC. Identificadores são strings hexadecimais de 24 caracteres (`id`). O índice de rotas no código é [ApiRoutes.java](../src/main/java/hub/web/ApiRoutes.java).
+Base: `/api`. JSON em UTF-8. Datas de calendário como `AAAA-MM-DD`; instantes em ISO-8601 UTC. Identificadores são strings hexadecimais de 24 caracteres (`id`). O índice de rotas no código é [RotasApi.java](../api/hub/api/RotasApi.java).
 
 ## Convenções
 
@@ -30,7 +30,7 @@ Base: `/api`. JSON em UTF-8. Datas de calendário como `AAAA-MM-DD`; instantes e
 | 429 | `RATE_LIMITED` | Excesso de tentativas por IP, ou 5 falhas de login do mesmo e-mail a partir do mesmo IP em 15 min (resposta idêntica exista ou não a conta) |
 | 500 | `INTERNAL` | Erro inesperado; informe o `requestId` (também no cabeçalho `X-Request-Id`) |
 
-Perfis: **ADM** administrador, **EQ** equipe AACD, **RT** responsável técnico/clínico, **PAR** parceiro produtor (só a própria organização). Matriz completa em [SPEC.md §2](SPEC.md#2-perfis-e-matriz-de-permissões).
+Perfis: **ADM** administrador, **EQ** equipe AACD, **RT** responsável técnico/clínico, **PAR** parceiro produtor (só a própria organização). Matriz completa em [ESPECIFICACAO.md §2](ESPECIFICACAO.md#2-perfis-e-matriz-de-permissões).
 
 ## Público e autenticação
 

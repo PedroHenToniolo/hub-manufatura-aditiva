@@ -1,13 +1,13 @@
-package hub.common;
+package hub.comum;
 
-import hub.orgs.Precheck;
+import hub.parceiros.PreVerificacao;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class PluralTest {
+class PluralTeste {
     @Test
     void oneIsSingularAndOtherCountsArePlural() {
         assertEquals("1 dia", Plural.of(1, "dia", "dias"));
@@ -17,12 +17,12 @@ class PluralTest {
 
     @Test
     void precheckMessageAgreesWithThePrinterCount() {
-        var org = new Precheck.OrgInfo("Org", "UNIVERSIDADE", "Ana", "ana@x.org", "Mauá", "SP", 10, 5);
-        var printer = new Precheck.PrinterInfo("P1", "FDM", List.of("PLA"), null, "DISPONIVEL");
-        var req = new Precheck.Requirements(List.of(), List.of(), null, 1);
+        var org = new PreVerificacao.OrgInfo("Org", "UNIVERSIDADE", "Ana", "ana@x.org", "Mauá", "SP", 10, 5);
+        var printer = new PreVerificacao.PrinterInfo("P1", "FDM", List.of("PLA"), null, "DISPONIVEL");
+        var req = new PreVerificacao.Requirements(List.of(), List.of(), null, 1);
 
-        String one = Precheck.run(org, List.of(printer), req).items().get(2).message();
-        String two = Precheck.run(org, List.of(printer, printer), req).items().get(2).message();
+        String one = PreVerificacao.run(org, List.of(printer), req).items().get(2).message();
+        String two = PreVerificacao.run(org, List.of(printer, printer), req).items().get(2).message();
 
         assertEquals("1 impressora ativa cadastrada.", one);
         assertEquals("2 impressoras ativas cadastradas.", two);

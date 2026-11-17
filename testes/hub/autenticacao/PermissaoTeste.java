@@ -1,6 +1,6 @@
-package hub.auth;
+package hub.autenticacao;
 
-import hub.common.ApiException;
+import hub.comum.ExcecaoApi;
 import org.bson.types.ObjectId;
 import org.junit.jupiter.api.Test;
 
@@ -8,68 +8,68 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class PermissionTest {
+class PermissaoTeste {
 
-    static CurrentUser user(Role... roles) {
-        return new CurrentUser(new ObjectId(), "x@demo.hub", "X", Set.of(roles), new ObjectId(), false);
+    static UsuarioAtual user(Perfil... roles) {
+        return new UsuarioAtual(new ObjectId(), "x@demo.hub", "X", Set.of(roles), new ObjectId(), false);
     }
 
     @Test
     void adminManagesUsersButDoesNotSeeDemands() {
-        CurrentUser admin = user(Role.ADMIN);
-        assertTrue(Permission.USERS_MANAGE.allows(admin));
-        assertTrue(Permission.AUDIT_VIEW.allows(admin));
-        assertFalse(Permission.DEMAND_VIEW.allows(admin));
-        assertFalse(Permission.MATCHING_VIEW.allows(admin));
-        assertFalse(Permission.INSPECTION_RECORD.allows(admin));
+        UsuarioAtual admin = user(Perfil.ADMIN);
+        assertTrue(Permissao.USERS_MANAGE.allows(admin));
+        assertTrue(Permissao.AUDIT_VIEW.allows(admin));
+        assertFalse(Permissao.DEMAND_VIEW.allows(admin));
+        assertFalse(Permissao.MATCHING_VIEW.allows(admin));
+        assertFalse(Permissao.INSPECTION_RECORD.allows(admin));
     }
 
     @Test
     void adminReviewsAndDecidesPartnerAccreditation() {
-        CurrentUser admin = user(Role.ADMIN);
-        assertTrue(Permission.NETWORK_VIEW.allows(admin));
-        assertTrue(Permission.ACCREDITATION_PENDENCY.allows(admin));
-        assertTrue(Permission.ACCREDITATION_DECIDE.allows(admin));
+        UsuarioAtual admin = user(Perfil.ADMIN);
+        assertTrue(Permissao.NETWORK_VIEW.allows(admin));
+        assertTrue(Permissao.ACCREDITATION_PENDENCY.allows(admin));
+        assertTrue(Permissao.ACCREDITATION_DECIDE.allows(admin));
     }
 
     @Test
     void staffDistributesWorkButCannotInspectOrDecideAccreditation() {
-        CurrentUser staff = user(Role.AACD_STAFF);
-        assertTrue(Permission.DEMAND_EDIT.allows(staff));
-        assertTrue(Permission.DEMAND_ASSIGN.allows(staff));
-        assertFalse(Permission.INSPECTION_RECORD.allows(staff));
-        assertFalse(Permission.ACCREDITATION_DECIDE.allows(staff));
-        assertTrue(Permission.ACCREDITATION_PENDENCY.allows(staff));
+        UsuarioAtual staff = user(Perfil.AACD_STAFF);
+        assertTrue(Permissao.DEMAND_EDIT.allows(staff));
+        assertTrue(Permissao.DEMAND_ASSIGN.allows(staff));
+        assertFalse(Permissao.INSPECTION_RECORD.allows(staff));
+        assertFalse(Permissao.ACCREDITATION_DECIDE.allows(staff));
+        assertTrue(Permissao.ACCREDITATION_PENDENCY.allows(staff));
     }
 
     @Test
     void techManagesProtocolsAndInspectionsButDoesNotAssign() {
-        CurrentUser tech = user(Role.AACD_TECH);
-        assertTrue(Permission.PROTOCOL_MANAGE.allows(tech));
-        assertTrue(Permission.INSPECTION_RECORD.allows(tech));
-        assertTrue(Permission.FILE_HOMOLOGATE.allows(tech));
-        assertFalse(Permission.DEMAND_ASSIGN.allows(tech));
+        UsuarioAtual tech = user(Perfil.AACD_TECH);
+        assertTrue(Permissao.PROTOCOL_MANAGE.allows(tech));
+        assertTrue(Permissao.INSPECTION_RECORD.allows(tech));
+        assertTrue(Permissao.FILE_HOMOLOGATE.allows(tech));
+        assertFalse(Permissao.DEMAND_ASSIGN.allows(tech));
     }
 
     @Test
     void partnerHasNoAacdOrAdminPermission() {
-        CurrentUser partner = user(Role.PARTNER);
-        for (Permission p : Permission.values()) {
+        UsuarioAtual partner = user(Perfil.PARTNER);
+        for (Permissao p : Permissao.values()) {
             assertFalse(p.allows(partner), p.name());
         }
     }
 
     @Test
     void accumulatedRolesCombinePermissions() {
-        CurrentUser both = user(Role.AACD_STAFF, Role.AACD_TECH);
-        assertTrue(Permission.DEMAND_ASSIGN.allows(both));
-        assertTrue(Permission.INSPECTION_RECORD.allows(both));
+        UsuarioAtual both = user(Perfil.AACD_STAFF, Perfil.AACD_TECH);
+        assertTrue(Permissao.DEMAND_ASSIGN.allows(both));
+        assertTrue(Permissao.INSPECTION_RECORD.allows(both));
     }
 
     @Test
     void requireThrowsForbidden() {
-        ApiException e = assertThrows(ApiException.class,
-                () -> Permission.USERS_MANAGE.require(user(Role.AACD_STAFF)));
+        ExcecaoApi e = assertThrows(ExcecaoApi.class,
+                () -> Permissao.USERS_MANAGE.require(user(Perfil.AACD_STAFF)));
         assertEquals(403, e.status());
     }
 }

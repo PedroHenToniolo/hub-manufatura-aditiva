@@ -1,10 +1,9 @@
-package hub.seed;
+package hub.banco;
 
 import com.mongodb.client.MongoClient;
 import com.mongodb.client.MongoClients;
-import hub.App;
-import hub.Config;
-import hub.common.Db;
+import hub.Aplicacao;
+import hub.Configuracao;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -20,26 +19,26 @@ import java.util.concurrent.TimeUnit;
 import static com.mongodb.client.model.Filters.eq;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-class DemoSeederTest {
+class DadosDemonstracaoTeste {
 
     @Test
     void instancesStartingTogetherCreateTheDemoDataOnlyOnce() throws Exception {
         String uri = System.getenv().getOrDefault("MONGO_URI", "mongodb://127.0.0.1:27017");
-        Config config = Config.from(Map.of("APP_ENV", "test", "MONGO_URI", uri,
+        Configuracao config = Configuracao.from(Map.of("APP_ENV", "test", "MONGO_URI", uri,
                 "MONGO_DB", "hub_test_" + UUID.randomUUID().toString().substring(0, 8), "PBKDF2_ITERATIONS", "1000",
                 "SEED_DEMO", "true", "DEMO_PASSWORD", "Demo-Senha-2026",
                 "DATA_ENCRYPTION_KEY", "dGVzdGVzLWNoYXZlLWZpY3RpY2lhLTMyLWJ5dGVzLSE="));
         try (MongoClient client = MongoClients.create(uri)) {
-            Db db = new Db(client, config.mongoDb());
+            BancoDados db = new BancoDados(client, config.mongoDb());
             ExecutorService pool = Executors.newFixedThreadPool(2);
             try {
                 db.ensureIndexes();
-                App.Services services = App.Services.wire(config, db);
+                Aplicacao.Services services = Aplicacao.Services.wire(config, db);
                 services.settings().get();
                 CountDownLatch start = new CountDownLatch(1);
                 Callable<Void> seed = () -> {
                     start.await();
-                    new DemoSeeder(services).seedIfEmpty();
+                    new DadosDemonstracao(services).seedIfEmpty();
                     return null;
                 };
                 List<Future<Void>> runs = List.of(pool.submit(seed), pool.submit(seed));

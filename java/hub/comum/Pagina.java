@@ -1,4 +1,4 @@
-package hub.common;
+package hub.comum;
 
 import com.mongodb.client.FindIterable;
 import com.mongodb.client.MongoCollection;
@@ -10,11 +10,11 @@ import java.util.List;
 import java.util.function.Function;
 
 /** Paginação limitada (máx. 100 itens por página). */
-public record Page(int page, int size) {
+public record Pagina(int page, int size) {
     public static final int MAX_SIZE = 100;
 
-    public static Page of(String page, String size) {
-        return new Page(clamp(page, 1, 1, 100_000), clamp(size, 20, 1, MAX_SIZE));
+    public static Pagina of(String page, String size) {
+        return new Pagina(clamp(page, 1, 1, 100_000), clamp(size, 20, 1, MAX_SIZE));
     }
 
     public int skip() { return (page - 1) * size; }

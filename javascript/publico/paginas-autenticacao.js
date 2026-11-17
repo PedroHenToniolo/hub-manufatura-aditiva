@@ -1,6 +1,6 @@
 // Entrar, recuperar e redefinir senha.
 import { get, post } from '../api.js';
-import { h, mount, onSubmit, alertBox } from '../ui.js';
+import { h, mount, onSubmit, alertBox } from '../interface.js';
 
 const login = document.getElementById('login-form');
 const forgot = document.getElementById('forgot-form');
@@ -10,7 +10,7 @@ if (login) {
   const next = new URLSearchParams(location.search).get('next');
   onSubmit(login, async (data) => {
     await post('/api/auth/login', { email: data.get('email'), password: data.get('password') });
-    location.assign('/app.html' + (next && next.startsWith('#/') ? next : ''));
+    location.assign('/plataforma.html' + (next && next.startsWith('#/') ? next : ''));
   }, { busyLabel: 'Entrando…' });
   get('/api/public/catalog').then((c) => {
     if (!c.demoMode) return;

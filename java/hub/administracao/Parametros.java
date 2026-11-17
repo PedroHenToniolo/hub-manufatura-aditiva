@@ -1,12 +1,12 @@
-package hub.admin;
+package hub.administracao;
 
 import com.mongodb.client.model.ReplaceOptions;
-import hub.common.Body;
-import hub.common.Db;
-import hub.matching.Matcher.GeoPoint;
-import hub.matching.Matcher.Volume;
-import hub.matching.Matcher.Weights;
-import hub.orgs.Precheck.Requirements;
+import hub.banco.BancoDados;
+import hub.comum.CorpoRequisicao;
+import hub.parceiros.PreVerificacao.Requirements;
+import hub.recomendacao.Recomendador.GeoPoint;
+import hub.recomendacao.Recomendador.Volume;
+import hub.recomendacao.Recomendador.Weights;
 import org.bson.Document;
 
 import java.util.ArrayList;
@@ -19,7 +19,7 @@ import static com.mongodb.client.model.Filters.eq;
  * Configurações operacionais (documento único). Os valores padrão são operacionais e ajustáveis;
  * requisitos técnicos de credenciamento começam vazios ("não configurado"), conforme a SPEC A3.
  */
-public final class Settings {
+public final class Parametros {
     public static final List<String> PARTNER_TYPES = List.of("UNIVERSIDADE", "FABLAB", "EMPRESA", "VOLUNTARIO");
 
     /** Centro aproximado dos municípios, usado só para estimar proximidade quando não há coordenadas. */
@@ -33,10 +33,10 @@ public final class Settings {
             "Rio Grande da Serra", new double[]{-23.7439, -46.3972},
             "São Paulo", new double[]{-23.5505, -46.6333});
 
-    private final Db db;
+    private final BancoDados db;
     private volatile Document cache;
 
-    public Settings(Db db) { this.db = db; }
+    public Parametros(BancoDados db) { this.db = db; }
 
     public static Document defaults() {
         return new Document("_id", "global")
@@ -54,7 +54,7 @@ public final class Settings {
                 .append("uploads", new Document("allowedExtensions", List.of("stl", "3mf", "obj", "gcode", "pdf", "png", "jpg", "jpeg", "txt")));
     }
 
-    /** Lido uma vez e mantido em memória; {@link #update} renova (instância única, ver OPERATIONS). */
+    /** Lido uma vez e mantido em memória; {@link #update} renova (instância única, ver OPERACAO.md). */
     public Document get() {
         Document current = cache;
         if (current != null) return current;
@@ -67,22 +67,22 @@ public final class Settings {
         return stored;
     }
 
-    public Document update(Body b) {
+    public Document update(CorpoRequisicao b) {
         Document current = get();
         List<String> technologies = b.textList("technologies", 20, 30);
         List<String> materials = b.textList("materials", 50, 40);
-        Body pre = b.child("precheck");
+        CorpoRequisicao pre = b.child("precheck");
         List<String> acceptedTech = pre.textList("acceptedTechnologies", 20, 30);
         List<String> acceptedMat = pre.textList("acceptedMaterials", 50, 40);
         Integer minPrinters = pre.integer("minPrinters", 1, 50);
         Document minVolume = volume(pre.child("minBuildVolume"), pre.has("minBuildVolume"));
-        Body match = b.child("matching");
-        Body w = match.child("weights");
+        CorpoRequisicao match = b.child("matching");
+        CorpoRequisicao w = match.child("weights");
         Document weights = new Document("availability", w.integer("availability", 0, 100))
                 .append("deadline", w.integer("deadline", 0, 100))
                 .append("proximity", w.integer("proximity", 0, 100))
                 .append("load", w.integer("load", 0, 100));
-        Body dp = match.child("deliveryPoint");
+        CorpoRequisicao dp = match.child("deliveryPoint");
         Document deliveryPoint = new Document("label", dp.text("label", 2, 120))
                 .append("lat", dp.optDouble("lat", -90, 90)).append("lng", dp.optDouble("lng", -180, 180));
         if (!dp.has("lat") || !dp.has("lng")) dp.reject("lat", "Informe latitude e longitude do ponto de entrega.");
@@ -114,14 +114,14 @@ public final class Settings {
     }
 
     /** Volume opcional {x,y,z} em mm; devolve null se ausente. */
-    public static Document volume(Body v, boolean present) {
+    public static Document volume(CorpoRequisicao v, boolean present) {
         if (!present) return null;
         Integer x = v.integer("x", 1, 5000), y = v.integer("y", 1, 5000), z = v.integer("z", 1, 5000);
         return x == null || y == null || z == null ? null : new Document("x", x).append("y", y).append("z", z);
     }
 
     /** Requisitos técnicos {technology, materials, minVolume}, validados contra o catálogo. Tudo opcional. */
-    public Document parseRequirements(Body r) {
+    public Document parseRequirements(CorpoRequisicao r) {
         String technology = r.optText("technology", 30);
         if (technology != null && !technologies().contains(technology)) r.reject("technology", "Tecnologia fora do catálogo.");
         List<String> materials = r.textList("materials", 20, 40);

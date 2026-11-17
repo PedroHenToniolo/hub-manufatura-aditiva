@@ -1,92 +1,92 @@
-package hub.orgs;
+package hub.parceiros;
 
-import hub.auth.CurrentUser;
-import hub.auth.Role;
-import hub.common.ApiException;
+import hub.autenticacao.Perfil;
+import hub.autenticacao.UsuarioAtual;
+import hub.comum.ExcecaoApi;
 import org.bson.types.ObjectId;
 import org.junit.jupiter.api.Test;
 
 import java.util.Set;
 
-import static hub.orgs.Accreditation.Action.*;
-import static hub.orgs.Accreditation.Status.*;
+import static hub.parceiros.Credenciamento.Action.*;
+import static hub.parceiros.Credenciamento.Status.*;
 import static org.junit.jupiter.api.Assertions.*;
 
-class AccreditationTest {
+class CredenciamentoTeste {
 
     static final ObjectId ORG = new ObjectId();
-    static final CurrentUser STAFF = new CurrentUser(new ObjectId(), "s", "S", Set.of(Role.AACD_STAFF), null, false);
-    static final CurrentUser TECH = new CurrentUser(new ObjectId(), "t", "T", Set.of(Role.AACD_TECH), null, false);
-    static final CurrentUser PARTNER = new CurrentUser(new ObjectId(), "p", "P", Set.of(Role.PARTNER), ORG, true);
-    static final CurrentUser ADMIN = new CurrentUser(new ObjectId(), "a", "A", Set.of(Role.ADMIN), null, false);
+    static final UsuarioAtual STAFF = new UsuarioAtual(new ObjectId(), "s", "S", Set.of(Perfil.AACD_STAFF), null, false);
+    static final UsuarioAtual TECH = new UsuarioAtual(new ObjectId(), "t", "T", Set.of(Perfil.AACD_TECH), null, false);
+    static final UsuarioAtual PARTNER = new UsuarioAtual(new ObjectId(), "p", "P", Set.of(Perfil.PARTNER), ORG, true);
+    static final UsuarioAtual ADMIN = new UsuarioAtual(new ObjectId(), "a", "A", Set.of(Perfil.ADMIN), null, false);
 
     @Test
     void pendencyCorrectionAndApproval() {
-        assertEquals(PENDENCIAS, Accreditation.authorize(PENDENCY, EM_ANALISE, STAFF, ORG, true));
-        assertEquals(EM_ANALISE, Accreditation.authorize(SUBMIT, PENDENCIAS, PARTNER, ORG, true));
-        assertEquals(APROVADO, Accreditation.authorize(APPROVE, EM_ANALISE, TECH, ORG, true));
+        assertEquals(PENDENCIAS, Credenciamento.authorize(PENDENCY, EM_ANALISE, STAFF, ORG, true));
+        assertEquals(EM_ANALISE, Credenciamento.authorize(SUBMIT, PENDENCIAS, PARTNER, ORG, true));
+        assertEquals(APROVADO, Credenciamento.authorize(APPROVE, EM_ANALISE, TECH, ORG, true));
     }
 
     @Test
     void suspensionAndReactivation() {
-        assertEquals(SUSPENSO, Accreditation.authorize(SUSPEND, APROVADO, TECH, ORG, true));
-        assertEquals(APROVADO, Accreditation.authorize(REACTIVATE, SUSPENSO, TECH, ORG, true));
+        assertEquals(SUSPENSO, Credenciamento.authorize(SUSPEND, APROVADO, TECH, ORG, true));
+        assertEquals(APROVADO, Credenciamento.authorize(REACTIVATE, SUSPENSO, TECH, ORG, true));
     }
 
     @Test
     void approvalIsBlockedWhenAutomaticPrecheckFailed() {
-        ApiException e = assertThrows(ApiException.class,
-                () -> Accreditation.authorize(APPROVE, EM_ANALISE, TECH, ORG, false));
+        ExcecaoApi e = assertThrows(ExcecaoApi.class,
+                () -> Credenciamento.authorize(APPROVE, EM_ANALISE, TECH, ORG, false));
         assertEquals(422, e.status());
     }
 
     @Test
     void staffCannotApproveButAdminAndTechCan() {
-        assertEquals(403, assertThrows(ApiException.class,
-                () -> Accreditation.authorize(APPROVE, EM_ANALISE, STAFF, ORG, true)).status());
-        assertEquals(APROVADO, Accreditation.authorize(APPROVE, EM_ANALISE, ADMIN, ORG, true));
-        assertEquals(REJEITADO, Accreditation.authorize(REJECT, EM_ANALISE, ADMIN, ORG, true));
+        assertEquals(403, assertThrows(ExcecaoApi.class,
+                () -> Credenciamento.authorize(APPROVE, EM_ANALISE, STAFF, ORG, true)).status());
+        assertEquals(APROVADO, Credenciamento.authorize(APPROVE, EM_ANALISE, ADMIN, ORG, true));
+        assertEquals(REJEITADO, Credenciamento.authorize(REJECT, EM_ANALISE, ADMIN, ORG, true));
     }
 
     @Test
     void adminApprovalIsAlsoBlockedByFailedPrecheck() {
-        assertEquals(422, assertThrows(ApiException.class,
-                () -> Accreditation.authorize(APPROVE, EM_ANALISE, ADMIN, ORG, false)).status());
+        assertEquals(422, assertThrows(ExcecaoApi.class,
+                () -> Credenciamento.authorize(APPROVE, EM_ANALISE, ADMIN, ORG, false)).status());
     }
 
     @Test
     void onlyApprovedOrSuspendedOrganizationsWorkOnJobs() {
-        assertTrue(Accreditation.canWorkOnJobs(APROVADO));
-        assertTrue(Accreditation.canWorkOnJobs(SUSPENSO), "suspensa conclui o que já recebeu, mas não recebe novos");
-        assertFalse(Accreditation.canWorkOnJobs(EM_ANALISE));
-        assertFalse(Accreditation.canWorkOnJobs(PENDENCIAS));
-        assertFalse(Accreditation.canWorkOnJobs(REJEITADO));
+        assertTrue(Credenciamento.canWorkOnJobs(APROVADO));
+        assertTrue(Credenciamento.canWorkOnJobs(SUSPENSO), "suspensa conclui o que já recebeu, mas não recebe novos");
+        assertFalse(Credenciamento.canWorkOnJobs(EM_ANALISE));
+        assertFalse(Credenciamento.canWorkOnJobs(PENDENCIAS));
+        assertFalse(Credenciamento.canWorkOnJobs(REJEITADO));
     }
 
     @Test
     void restrictionMessageTellsThePartnerWhatToDo() {
-        assertTrue(Accreditation.restrictionMessage(EM_ANALISE).contains("aguarda a aprovação"));
-        assertTrue(Accreditation.restrictionMessage(PENDENCIAS).contains("reenvie"));
-        assertTrue(Accreditation.restrictionMessage(REJEITADO).contains("não foi aprovado"));
-        assertTrue(Accreditation.restrictionMessage(SUSPENSO).contains("suspenso"));
+        assertTrue(Credenciamento.restrictionMessage(EM_ANALISE).contains("aguarda a aprovação"));
+        assertTrue(Credenciamento.restrictionMessage(PENDENCIAS).contains("reenvie"));
+        assertTrue(Credenciamento.restrictionMessage(REJEITADO).contains("não foi aprovado"));
+        assertTrue(Credenciamento.restrictionMessage(SUSPENSO).contains("suspenso"));
     }
 
     @Test
     void partnerCannotApproveItself() {
-        assertEquals(403, assertThrows(ApiException.class,
-                () -> Accreditation.authorize(APPROVE, EM_ANALISE, PARTNER, ORG, true)).status());
+        assertEquals(403, assertThrows(ExcecaoApi.class,
+                () -> Credenciamento.authorize(APPROVE, EM_ANALISE, PARTNER, ORG, true)).status());
     }
 
     @Test
     void partnerOfAnotherOrgCannotResubmit() {
-        CurrentUser other = new CurrentUser(new ObjectId(), "o", "O", Set.of(Role.PARTNER), new ObjectId(), true);
-        assertEquals(403, assertThrows(ApiException.class,
-                () -> Accreditation.authorize(SUBMIT, PENDENCIAS, other, ORG, true)).status());
+        UsuarioAtual other = new UsuarioAtual(new ObjectId(), "o", "O", Set.of(Perfil.PARTNER), new ObjectId(), true);
+        assertEquals(403, assertThrows(ExcecaoApi.class,
+                () -> Credenciamento.authorize(SUBMIT, PENDENCIAS, other, ORG, true)).status());
     }
 
     @Test
     void rejectedCannotBeApprovedDirectly() {
-        assertEquals(409, assertThrows(ApiException.class,
-                () -> Accreditation.authorize(APPROVE, REJEITADO, TECH, ORG, true)).status());
+        assertEquals(409, assertThrows(ExcecaoApi.class,
+                () -> Credenciamento.authorize(APPROVE, REJEITADO, TECH, ORG, true)).status());
     }
 }

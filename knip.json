@@ -1,10 +1,10 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "entry": [
-    "src/main/resources/public/js/app/main.js",
-    "src/main/resources/public/js/public/home.js",
-    "src/main/resources/public/js/public/cadastro.js",
-    "src/main/resources/public/js/public/auth-pages.js"
+    "javascript/plataforma/principal.js",
+    "javascript/publico/inicio.js",
+    "javascript/publico/cadastro.js",
+    "javascript/publico/paginas-autenticacao.js"
   ],
-  "project": ["src/main/resources/public/js/**/*.js"]
+  "project": ["javascript/**/*.js"]
 }

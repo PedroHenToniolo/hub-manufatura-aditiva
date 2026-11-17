@@ -1,4 +1,4 @@
-package hub.common;
+package hub.comum;
 
 import java.time.Clock;
 import java.util.ArrayDeque;
@@ -7,13 +7,13 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /** Janela deslizante em memória por chave (ex.: IP + rota). Suficiente para uma única instância. */
-public final class RateLimiter {
+public final class LimitadorTaxa {
     private final int limit;
     private final long windowMillis;
     private final Clock clock;
     private final Map<String, Deque<Long>> hits = new ConcurrentHashMap<>();
 
-    public RateLimiter(int limit, long windowMillis, Clock clock) {
+    public LimitadorTaxa(int limit, long windowMillis, Clock clock) {
         this.limit = limit;
         this.windowMillis = windowMillis;
         this.clock = clock;
@@ -32,7 +32,7 @@ public final class RateLimiter {
         synchronized (q) {
             prune(q);
             if (q.size() >= limit) {
-                throw new ApiException(429, "RATE_LIMITED", "Muitas tentativas. Aguarde alguns minutos e tente novamente.");
+                throw new ExcecaoApi(429, "RATE_LIMITED", "Muitas tentativas. Aguarde alguns minutos e tente novamente.");
             }
         }
     }

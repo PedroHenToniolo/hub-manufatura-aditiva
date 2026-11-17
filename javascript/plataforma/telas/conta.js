@@ -1,6 +1,6 @@
 // Minha conta: dados do usuário e troca de senha.
 import { post } from '../../api.js';
-import { h, mount, field, onSubmit, toast, label } from '../../ui.js';
+import { h, mount, field, onSubmit, toast, label } from '../../interface.js';
 
 export function render(view, ctx) {
   const me = ctx.me;

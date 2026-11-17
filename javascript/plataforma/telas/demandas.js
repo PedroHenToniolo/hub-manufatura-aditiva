@@ -1,6 +1,6 @@
 // Listagens de demandas (geral, produção, qualidade) e formulário de criação/edição.
 import { get, post, put, query } from '../../api.js';
-import { h, mount, load, table, pagination, badge, formatDay, formatDateTime, field, checkboxes, checkedValues, onSubmit, intOrNull, isOverdue, toast } from '../../ui.js';
+import { h, mount, load, table, pagination, badge, formatDay, formatDateTime, field, checkboxes, checkedValues, onSubmit, intOrNull, isOverdue, toast } from '../../interface.js';
 
 function overdueBadge(d) {
   return isOverdue(d.dueDate, d.status) ? h('span', { class: 'badge badge-danger', 'data-symbol': '!', text: 'Atrasada' }) : null;

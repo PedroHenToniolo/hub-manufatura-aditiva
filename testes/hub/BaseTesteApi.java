@@ -3,8 +3,8 @@ package hub;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.mongodb.client.MongoClient;
 import com.mongodb.client.MongoClients;
-import hub.common.Db;
-import hub.common.Json;
+import hub.banco.BancoDados;
+import hub.comum.Json;
 import io.javalin.Javalin;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -24,19 +24,19 @@ import java.util.UUID;
  * Sobe a aplicação real numa porta livre, com um banco MongoDB exclusivo por classe de teste
  * (descartado ao final) e os dados fictícios de demonstração.
  */
-public abstract class ApiTestBase {
+public abstract class BaseTesteApi {
     protected static final String PASSWORD = "Demo-Senha-2026";
     /** Chave fictícia, só dos testes. */
     protected static final String DATA_KEY = "dGVzdGVzLWNoYXZlLWZpY3RpY2lhLTMyLWJ5dGVzLSE=";
     protected static MongoClient client;
-    protected static Db db;
+    protected static BancoDados db;
     protected static Javalin app;
     protected static String base;
 
     @BeforeAll
     static void startApp() {
         String mongoUri = System.getenv().getOrDefault("MONGO_URI", "mongodb://127.0.0.1:27017");
-        Config config = Config.from(Map.ofEntries(
+        Configuracao config = Configuracao.from(Map.ofEntries(
                 Map.entry("APP_ENV", "test"), Map.entry("MONGO_URI", mongoUri),
                 Map.entry("MONGO_DB", "hub_test_" + UUID.randomUUID().toString().substring(0, 8)),
                 Map.entry("PBKDF2_ITERATIONS", "1000"), Map.entry("COOKIE_SECURE", "false"),
@@ -44,8 +44,8 @@ public abstract class ApiTestBase {
                 Map.entry("UPLOAD_MAX_MB", "1"), Map.entry("PUBLIC_ORIGIN", "http://localhost"),
                 Map.entry("AUTH_RATE_LIMIT", "10000"), Map.entry("REGISTER_RATE_LIMIT", "10000")));
         client = MongoClients.create(config.mongoUri());
-        db = new Db(client, config.mongoDb());
-        app = App.create(App.Services.wire(config, db)).start(0);
+        db = new BancoDados(client, config.mongoDb());
+        app = Aplicacao.create(Aplicacao.Services.wire(config, db)).start(0);
         base = "http://localhost:" + app.port();
     }
 

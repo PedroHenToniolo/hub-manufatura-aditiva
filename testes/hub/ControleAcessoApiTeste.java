@@ -7,8 +7,8 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Cada perfil acessa apenas o que lhe compete (docs/SPEC.md §2). */
-class AccessControlApiTest extends ApiTestBase {
+/** Cada perfil acessa apenas o que lhe compete (documentacao/ESPECIFICACAO.md §2). */
+class ControleAcessoApiTeste extends BaseTesteApi {
 
     static String demandId(Session aacd, String titleFragment) {
         for (JsonNode d : aacd.get("/api/demands?size=100").json().path("items")) {

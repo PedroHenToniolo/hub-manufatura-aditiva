@@ -1,15 +1,15 @@
-package hub.demands;
+package hub.demandas;
 
 import com.mongodb.client.model.FindOneAndUpdateOptions;
 import com.mongodb.client.model.ReturnDocument;
 import com.mongodb.client.model.Updates;
-import hub.audit.Audit;
-import hub.auth.CurrentUser;
-import hub.common.ApiException;
-import hub.common.Body;
-import hub.common.Db;
-import hub.matching.Matcher;
-import hub.matching.MatchingService;
+import hub.auditoria.Auditoria;
+import hub.autenticacao.UsuarioAtual;
+import hub.banco.BancoDados;
+import hub.comum.CorpoRequisicao;
+import hub.comum.ExcecaoApi;
+import hub.recomendacao.Recomendador;
+import hub.recomendacao.ServicoRecomendacao;
 import org.bson.Document;
 import org.bson.conversions.Bson;
 import org.bson.types.ObjectId;
@@ -26,13 +26,13 @@ import static com.mongodb.client.model.Filters.*;
  * Executa transições da máquina de estados. Cada transição: autoriza (ator + estado), valida
  * pré-requisitos e evidências, aplica atualização condicionada a status+versão e grava histórico.
  */
-public final class DemandWorkflow {
-    private final Db db;
-    private final Audit audit;
-    private final DemandService demands;
-    private final MatchingService matching;
+public final class FluxoDemanda {
+    private final BancoDados db;
+    private final Auditoria audit;
+    private final ServicoDemandas demands;
+    private final ServicoRecomendacao matching;
 
-    public DemandWorkflow(Db db, Audit audit, DemandService demands, MatchingService matching) {
+    public FluxoDemanda(BancoDados db, Auditoria audit, ServicoDemandas demands, ServicoRecomendacao matching) {
         this.db = db;
         this.audit = audit;
         this.demands = demands;
@@ -48,12 +48,12 @@ public final class DemandWorkflow {
         boolean clearsAssignment;
     }
 
-    public Document transition(CurrentUser user, ObjectId id, DemandAction action, Body b) {
+    public Document transition(UsuarioAtual user, ObjectId id, AcaoDemanda action, CorpoRequisicao b) {
         Document d = demands.require(id);
-        DemandViews.requireVisible(user, d);
-        DemandStatus current = DemandStatus.valueOf(d.getString("status"));
+        VisoesDemanda.requireVisible(user, d);
+        StatusDemanda current = StatusDemanda.valueOf(d.getString("status"));
         ObjectId assignedOrg = d.getObjectId("assignedOrgId");
-        DemandStatus next = DemandStateMachine.authorize(action, current, user, assignedOrg);
+        StatusDemanda next = MaquinaEstadosDemanda.authorize(action, current, user, assignedOrg);
         String justification = action.requiresJustification ? b.text("justification", 5, 2000) : b.optText("justification", 2000);
 
         Change change = new Change();
@@ -67,8 +67,8 @@ public final class DemandWorkflow {
         }
     }
 
-    private Document apply(CurrentUser user, Document d, DemandAction action, DemandStatus current, DemandStatus next,
-                           String justification, Body b, Change change) {
+    private Document apply(UsuarioAtual user, Document d, AcaoDemanda action, StatusDemanda current, StatusDemanda next,
+                           String justification, CorpoRequisicao b, Change change) {
         ObjectId id = d.getObjectId("_id");
         ObjectId assignedOrg = d.getObjectId("assignedOrgId");
         switch (action) {
@@ -97,12 +97,12 @@ public final class DemandWorkflow {
             updates.add(Updates.set("assignedPrinterId", null));
         }
         ObjectId historyOrg = change.organizationAfter != null ? change.organizationAfter : assignedOrg;
-        updates.add(Updates.push("history", DemandViews.history(action, null, current, next, user, justification, historyOrg, change.data)));
+        updates.add(Updates.push("history", VisoesDemanda.history(action, null, current, next, user, justification, historyOrg, change.data)));
 
         long changed = db.demands.updateOne(and(eq("_id", id), eq("status", current.name()), eq("version", d.getInteger("version"))),
                 Updates.combine(updates)).getModifiedCount();
         if (changed == 0) {
-            throw ApiException.conflict("A demanda foi alterada por outra pessoa. Recarregue a página e tente novamente.");
+            throw ExcecaoApi.conflict("A demanda foi alterada por outra pessoa. Recarregue a página e tente novamente.");
         }
         if (action.releasesPrinter && d.getObjectId("assignedPrinterId") != null) release(d.getObjectId("assignedPrinterId"), id);
         audit.record(user, "DEMAND_" + action.name(), "demand", id,
@@ -113,48 +113,48 @@ public final class DemandWorkflow {
 
     private void open(Document d, Change change) {
         Document version = demands.selectedVersion(d);
-        List<String> blockers = DemandRules.openBlockers(d, version);
+        List<String> blockers = RegrasDemanda.openBlockers(d, version);
         if (!blockers.isEmpty()) throw blocked(blockers);
-        Document snapshot = DemandService.snapshotProtocol(d.get("protocol", Document.class), version);
+        Document snapshot = ServicoDemandas.snapshotProtocol(d.get("protocol", Document.class), version);
         change.updates.add(Updates.set("protocol", snapshot));
-        change.updates.add(Updates.set("requirements", DemandRules.effectiveRequirements(d.get("requirements", Document.class),
+        change.updates.add(Updates.set("requirements", RegrasDemanda.effectiveRequirements(d.get("requirements", Document.class),
                 version.get("requirements", Document.class))));
         change.updates.add(Updates.set("openedAt", new Date()));
         change.data.append("protocol", snapshot.getString("code") + " v" + snapshot.getInteger("version"));
     }
 
-    private void assign(Document d, Body b, CurrentUser user, Change change) {
+    private void assign(Document d, CorpoRequisicao b, UsuarioAtual user, Change change) {
         String printerRaw = b.text("printerId", 24, 24);
         String note = b.optText("note", 1000);
         b.validate();
-        if (!ObjectId.isValid(printerRaw)) throw ApiException.validation(Map.of("printerId", "Impressora inválida."));
-        List<String> fileBlockers = DemandRules.fileBlockers(d);
+        if (!ObjectId.isValid(printerRaw)) throw ExcecaoApi.validation(Map.of("printerId", "Impressora inválida."));
+        List<String> fileBlockers = RegrasDemanda.fileBlockers(d);
         if (!fileBlockers.isEmpty()) throw blocked(fileBlockers);
         ObjectId printerId = new ObjectId(printerRaw);
 
-        Matcher.MatchResult result = matching.match(d);
+        Recomendador.MatchResult result = matching.match(d);
         Document recommendation = null;
         for (int i = 0; i < result.ranked().size(); i++) {
             if (printerId.equals(result.ranked().get(i).candidate().printerId())) {
-                recommendation = MatchingService.ranked(result.ranked().get(i), i + 1).append("totalCandidates", result.ranked().size());
+                recommendation = ServicoRecomendacao.ranked(result.ranked().get(i), i + 1).append("totalCandidates", result.ranked().size());
             }
         }
         if (recommendation == null) {
             List<String> reasons = result.excluded().stream().filter(e -> printerId.equals(e.candidate().printerId()))
-                    .findFirst().map(Matcher.Excluded::reasons).orElse(List.of("Impressora não encontrada na rede."));
+                    .findFirst().map(Recomendador.Excluded::reasons).orElse(List.of("Impressora não encontrada na rede."));
             throw blocked(reasons.stream().map(r -> "Candidato não atende aos critérios obrigatórios: " + r).toList());
         }
         Document reserved = db.printers.findOneAndUpdate(
                 and(eq("_id", printerId), eq("reservedFor", null), eq("status", "DISPONIVEL")),
                 Updates.combine(Updates.set("reservedFor", d.getObjectId("_id")), Updates.set("reservedAt", new Date())),
                 new FindOneAndUpdateOptions().returnDocument(ReturnDocument.AFTER));
-        if (reserved == null) throw ApiException.conflict("Esta impressora acabou de ser reservada para outra demanda. Atualize a recomendação.");
+        if (reserved == null) throw ExcecaoApi.conflict("Esta impressora acabou de ser reservada para outra demanda. Atualize a recomendação.");
         change.reservedPrinter = printerId;
 
         ObjectId orgId = reserved.getObjectId("organizationId");
         String orgName = recommendation.getString("organizationName");
         Document protocol = d.get("protocol", Document.class);
-        List<Document> frozenFiles = DemandRules.currentFiles(d).stream().map(f -> new Document("fileId", f.getObjectId("fileId"))
+        List<Document> frozenFiles = RegrasDemanda.currentFiles(d).stream().map(f -> new Document("fileId", f.getObjectId("fileId"))
                 .append("name", f.getString("name")).append("version", f.getInteger("version"))
                 .append("sha256", f.getString("sha256")).append("size", f.get("size"))).toList();
         Document assignment = new Document("organizationId", orgId).append("organizationName", orgName)
@@ -175,28 +175,28 @@ public final class DemandWorkflow {
                 .append("protocol", protocol.getString("code") + " v" + protocol.getInteger("version"));
     }
 
-    private void respond(Document d, boolean accepted, CurrentUser user, String justification, Change change) {
+    private void respond(Document d, boolean accepted, UsuarioAtual user, String justification, Change change) {
         int last = lastIndex(d);
         change.updates.add(Updates.set("assignments." + last + ".response", new Document("accepted", accepted)
                 .append("by", user.id()).append("byName", user.name()).append("at", new Date()).append("justification", justification)));
         if (!accepted) {
             change.updates.add(Updates.set("assignments." + last + ".endedAt", new Date()));
-            change.updates.add(Updates.set("assignments." + last + ".endReason", DemandAction.REFUSE.name()));
+            change.updates.add(Updates.set("assignments." + last + ".endReason", AcaoDemanda.REFUSE.name()));
             change.clearsAssignment = true;
         }
     }
 
-    private void endAssignment(Document d, DemandAction action, CurrentUser user, String justification, Change change) {
+    private void endAssignment(Document d, AcaoDemanda action, UsuarioAtual user, String justification, Change change) {
         if (d.getObjectId("assignedOrgId") == null) return;
         int last = lastIndex(d);
         change.updates.add(Updates.set("assignments." + last + ".endedAt", new Date()));
         change.updates.add(Updates.set("assignments." + last + ".endReason", action.name()));
         change.updates.add(Updates.set("assignments." + last + ".endedByName", user.name()));
         change.clearsAssignment = true;
-        if (action == DemandAction.CANCEL) change.updates.add(Updates.set("cancelledAt", new Date()));
+        if (action == AcaoDemanda.CANCEL) change.updates.add(Updates.set("cancelledAt", new Date()));
     }
 
-    private void finishProduction(Document d, Body b, CurrentUser user, Change change) {
+    private void finishProduction(Document d, CorpoRequisicao b, UsuarioAtual user, Change change) {
         boolean followed = b.bool("parametersFollowed", false);
         if (!followed) b.reject("parametersFollowed", "Confirme que foram usados exatamente os arquivos e parâmetros autorizados.");
         String materialLot = b.optText("materialLot", 80);
@@ -206,7 +206,7 @@ public final class DemandWorkflow {
         int cycle = d.getInteger("productionCycle", 0);
         List<Document> evidence = d.getList("evidence", Document.class, List.of()).stream()
                 .filter(e -> "PRODUCAO".equals(e.getString("kind")) && e.getInteger("cycle", -1) == cycle).toList();
-        Document last = DemandViews.lastAssignment(d);
+        Document last = VisoesDemanda.lastAssignment(d);
         change.updates.add(Updates.push("productionReports", new Document("cycle", cycle)
                 .append("organizationId", d.getObjectId("assignedOrgId")).append("printerName", last.getString("printerName"))
                 .append("files", last.get("files")).append("protocol", last.get("protocol"))
@@ -216,15 +216,15 @@ public final class DemandWorkflow {
         change.data.append("cycle", cycle).append("quantityProduced", quantityProduced).append("materialLot", materialLot);
     }
 
-    private void inspect(Document d, DemandAction action, DemandStatus next, Body b, CurrentUser user, String justification, Change change) {
-        List<InspectionRules.CheckItem> checklist = new ArrayList<>();
+    private void inspect(Document d, AcaoDemanda action, StatusDemanda next, CorpoRequisicao b, UsuarioAtual user, String justification, Change change) {
+        List<RegrasInspecao.CheckItem> checklist = new ArrayList<>();
         List<Document> stored = new ArrayList<>();
-        for (Body item : b.children("checklist", 60)) {
+        for (CorpoRequisicao item : b.children("checklist", 60)) {
             String name = item.text("item", 2, 160);
             String observed = item.optText("observed", 300);
-            InspectionRules.Result result = item.enumOf("result", InspectionRules.Result.class);
+            RegrasInspecao.Result result = item.enumOf("result", RegrasInspecao.Result.class);
             if (name != null && result != null) {
-                checklist.add(new InspectionRules.CheckItem(name, observed, result));
+                checklist.add(new RegrasInspecao.CheckItem(name, observed, result));
                 stored.add(new Document("item", name).append("observed", observed).append("result", result.name()));
             }
         }
@@ -232,14 +232,14 @@ public final class DemandWorkflow {
         int cycle = d.getInteger("productionCycle", 0);
         List<Document> evidence = d.getList("evidence", Document.class, List.of()).stream()
                 .filter(e -> "INSPECAO".equals(e.getString("kind")) && e.getInteger("cycle", -1) == cycle).toList();
-        if (action == DemandAction.APPROVE) {
+        if (action == AcaoDemanda.APPROVE) {
             Document snapshot = d.get("protocol", Document.class).get("snapshot", Document.class);
             List<String> required = snapshot.getList("parameters", Document.class, List.of()).stream()
                     .map(p -> p.getString("name")).toList();
-            List<String> blockers = InspectionRules.approvalBlockers(required, checklist, evidence.size());
+            List<String> blockers = RegrasInspecao.approvalBlockers(required, checklist, evidence.size());
             if (!blockers.isEmpty()) throw blocked(blockers);
         }
-        Document last = DemandViews.lastAssignment(d);
+        Document last = VisoesDemanda.lastAssignment(d);
         change.updates.add(Updates.push("inspections", new Document("_id", new ObjectId()).append("cycle", cycle)
                 .append("organizationId", d.getObjectId("assignedOrgId")).append("result", next.name())
                 .append("checklist", stored).append("evidence", evidence.stream().map(e -> new Document("fileId", e.get("fileId"))
@@ -249,13 +249,13 @@ public final class DemandWorkflow {
                 .append("justification", justification).append("inspector", user.id()).append("inspectorName", user.name())
                 .append("at", new Date())));
         change.data.append("cycle", cycle).append("result", next.name()).append("evidenceCount", evidence.size())
-                .append("nonConforming", checklist.stream().filter(c -> c.result() != InspectionRules.Result.CONFORME)
-                        .map(InspectionRules.CheckItem::item).toList());
+                .append("nonConforming", checklist.stream().filter(c -> c.result() != RegrasInspecao.Result.CONFORME)
+                        .map(RegrasInspecao.CheckItem::item).toList());
     }
 
-    private void delivery(Body b, CurrentUser user, Change change) {
+    private void delivery(CorpoRequisicao b, UsuarioAtual user, Change change) {
         LocalDate deliveredOn = b.date("deliveredOn");
-        if (deliveredOn != null && deliveredOn.isAfter(LocalDate.now(MatchingService.ZONE))) {
+        if (deliveredOn != null && deliveredOn.isAfter(LocalDate.now(ServicoRecomendacao.ZONE))) {
             b.reject("deliveredOn", "A data de entrega não pode estar no futuro.");
         }
         String destination = b.text("destination", 2, 160);
@@ -268,7 +268,7 @@ public final class DemandWorkflow {
     }
 
     private void complete(Document d, Change change) {
-        List<String> blockers = DemandRules.completeBlockers(d);
+        List<String> blockers = RegrasDemanda.completeBlockers(d);
         if (!blockers.isEmpty()) throw blocked(blockers);
         change.updates.add(Updates.set("completedAt", new Date()));
     }
@@ -284,7 +284,7 @@ public final class DemandWorkflow {
         int released = 0;
         for (Document p : db.printers.find(ne("reservedFor", null))) {
             Document d = db.demands.find(and(eq("_id", p.getObjectId("reservedFor")), eq("assignedPrinterId", p.getObjectId("_id")),
-                    in("status", DemandStatus.WITH_PARTNER))).first();
+                    in("status", StatusDemanda.WITH_PARTNER))).first();
             if (d == null) {
                 release(p.getObjectId("_id"), p.getObjectId("reservedFor"));
                 released++;
@@ -297,7 +297,7 @@ public final class DemandWorkflow {
         return d.getList("assignments", Document.class, List.of()).size() - 1;
     }
 
-    private static ApiException blocked(List<String> blockers) {
-        return new ApiException(422, "BUSINESS_RULE", String.join(" ", blockers), Map.of("blockers", String.join("\n", blockers)));
+    private static ExcecaoApi blocked(List<String> blockers) {
+        return new ExcecaoApi(422, "BUSINESS_RULE", String.join(" ", blockers), Map.of("blockers", String.join("\n", blockers)));
     }
 }

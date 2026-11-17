@@ -1,12 +1,12 @@
-package hub.demands;
+package hub.demandas;
 
 import java.util.EnumSet;
 import java.util.Set;
 
-import static hub.demands.DemandStatus.*;
+import static hub.demandas.StatusDemanda.*;
 
-/** Transições da máquina de estados (docs/SPEC.md §3.3). */
-public enum DemandAction {
+/** Transições da máquina de estados (documentacao/ESPECIFICACAO.md §3.3). */
+public enum AcaoDemanda {
     OPEN("Abrir demanda", Actor.STAFF, false, false, ABERTA, RASCUNHO),
     ASSIGN("Atribuir a parceiro", Actor.STAFF, false, false, AGUARDANDO_ACEITE, ABERTA),
     WITHDRAW("Retirar atribuição", Actor.STAFF, true, true, ABERTA, AGUARDANDO_ACEITE),
@@ -32,11 +32,11 @@ public enum DemandAction {
     public final Actor actor;
     public final boolean requiresJustification;
     public final boolean releasesPrinter;
-    public final DemandStatus to;
-    public final Set<DemandStatus> from;
+    public final StatusDemanda to;
+    public final Set<StatusDemanda> from;
 
-    DemandAction(String label, Actor actor, boolean requiresJustification, boolean releasesPrinter,
-                 DemandStatus to, DemandStatus first, DemandStatus... rest) {
+    AcaoDemanda(String label, Actor actor, boolean requiresJustification, boolean releasesPrinter,
+                 StatusDemanda to, StatusDemanda first, StatusDemanda... rest) {
         this.label = label;
         this.actor = actor;
         this.requiresJustification = requiresJustification;
