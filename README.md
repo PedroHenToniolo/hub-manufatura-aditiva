@@ -71,6 +71,8 @@ mvn -B test
 
 Os testes de integração sobem a aplicação real numa porta livre e criam um banco MongoDB exclusivo por classe (`hub_test_*`, apagado ao final); exigem MongoDB em `MONGO_URI` (padrão `mongodb://127.0.0.1:27017`). A suíte cobre regras de negócio (máquina de estados, correspondência, pré-verificação, credenciamento, inspeção, protocolos), permissões, validação, segurança (CSRF, injeção NoSQL, bloqueio de conta, cabeçalhos) e fluxos ponta a ponta, incluindo acesso indevido e concorrência na reserva de impressoras.
 
+O mesmo comando mede a cobertura com o JaCoCo e grava o relatório em `target/site/jacoco/index.html`. Em 09/11/2026: 157 testes, 88,3% das linhas e 67,5% dos ramos do backend.
+
 ### Código sem uso (Knip)
 
 O [Knip](https://knip.dev) aponta arquivos, exportações e dependências sem uso no JavaScript do site. Exige Node.js 20 ou mais novo, só para esta análise:
