@@ -95,7 +95,6 @@ small, .muted { color: var(--muted); }
 .ledger dl > .is-text { display: block; }
 .ledger .is-text dd { font-size: 1rem; font-weight: 600; text-align: left; margin-top: 0.15rem; }
 .cta { margin-top: var(--space-6); }
-.footer { border-top: 1px solid var(--border); margin-top: var(--space-7); padding: var(--space-5) var(--space-4); color: var(--muted); font-size: 0.9rem; text-align: center; }
 
 /* ---- Superfícies ---- */
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-4); }
