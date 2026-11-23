@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Elo3D: Central de controle de solicitações de próteses em 3D</title>
+  <meta name="description" content="Plataforma que conecta demandas de próteses impressas em 3D da AACD a universidades, FabLabs, empresas e voluntários.">
+  <link rel="icon" href="../comum/marca.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../comum/base.css">
+  <link rel="stylesheet" href="index.css">
+  <script type="module" src="index.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/"><img class="brand-mark" src="../comum/marca.svg" alt=""> Elo3D</a>
+      <nav class="topnav" aria-label="Navegação pública">
+        <a href="/" aria-current="page">Início</a>
+        <a href="/como-participar/">Como participar</a>
+        <a href="/cadastro/">Cadastro de parceiro</a>
+        <a href="/entrar/">Entrar</a>
+      </nav>
+    </div>
+  </header>
+  <main id="conteudo" class="page">
+    <section class="hero" aria-labelledby="titulo">
+      <div>
+        <h1 id="titulo">Rede de impressão 3D para as próteses da AACD</h1>
+        <p class="lead">O Elo3D leva as demandas de próteses e componentes impressos em 3D da AACD a universidades, FabLabs, empresas e voluntários. Cada parceiro é credenciado e produz com os protocolos técnicos da AACD. Toda peça passa pela validação da AACD antes do uso.</p>
+        <div class="actions">
+          <a class="btn" href="/cadastro/">Quero ser parceiro produtor</a>
+          <a class="btn btn-secondary" href="/como-participar/">Ver requisitos e etapas</a>
+        </div>
+      </div>
+      <div class="ledger" aria-labelledby="rede-titulo">
+        <h2 id="rede-titulo">A rede hoje</h2>
+        <div id="overview" aria-live="polite"><p class="muted">Carregando os números da rede…</p></div>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="como-funciona">
+      <h2 id="como-funciona">Como funciona</h2>
+      <ol class="flow">
+        <li><h3>Cadastro e pré-verificação</h3><p>O parceiro informa equipamentos, materiais, localização e disponibilidade. O sistema confere na hora se os dados estão completos e se atendem aos requisitos da AACD. Essa conferência não aprova o cadastro.</p></li>
+        <li><h3>Aprovação pela AACD</h3><p>O administrador ou o responsável técnico analisa o cadastro e registra pendência, aprovação, rejeição ou suspensão, sempre com justificativa.</p></li>
+        <li><h3>Demanda com arquivos homologados</h3><p>A equipe AACD registra a necessidade com um código interno, sem dados pessoais do paciente, e anexa os arquivos de fabricação. Cada versão de arquivo só vai para produção depois de homologada pelo responsável técnico.</p></li>
+        <li><h3>Recomendação e distribuição</h3><p>Regras fixas selecionam os parceiros compatíveis e os ordenam por disponibilidade, prazo, distância e carga de trabalho. A equipe AACD escolhe a quem atribuir, e o parceiro aceita ou recusa.</p></li>
+        <li><h3>Produção, inspeção e entrega</h3><p>O parceiro produz com os parâmetros do protocolo. A AACD inspeciona a peça, aprova ou pede retrabalho e registra a entrega. Cada etapa fica no histórico da demanda.</p></li>
+      </ol>
+    </section>
+
+    <section class="section" aria-labelledby="participantes">
+      <h2 id="participantes">Participantes</h2>
+      <div class="roles">
+        <div><h3>AACD</h3><p>Registra as necessidades, mantém os protocolos técnicos e faz a validação clínica e de qualidade.</p></div>
+        <div><h3>Instituto Mauá de Tecnologia</h3><p>Desenvolve a plataforma e conduz a pesquisa aplicada, com participação de estudantes.</p></div>
+        <div><h3>Rede regional</h3><p>FabLabs universitários e microfábricas do Grande ABC e da região, que produzem as peças.</p></div>
+        <div><h3>Empresas e voluntários</h3><p>Somam capacidade de produção, com o mesmo credenciamento e os mesmos protocolos da AACD.</p></div>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="compromissos">
+      <h2 id="compromissos">Compromissos</h2>
+      <ul>
+        <li>Dados pessoais e clínicos de pacientes não aparecem em páginas públicas nem são enviados aos parceiros.</li>
+        <li>A plataforma registra decisões de profissionais. Ela não atesta a segurança de uma peça nem substitui a aprovação da AACD.</li>
+        <li>A recomendação de parceiros segue regras fixas e mostra o motivo de cada posição. Não há inteligência artificial nessa etapa.</li>
+      </ul>
+    </section>
+  </main>
+</body>
+</html>

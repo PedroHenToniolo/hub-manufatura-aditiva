@@ -181,7 +181,7 @@ Dados pessoais armazenados: nome, e-mail e telefone (opcional) de usuários e re
 ## 5. Telas
 
 Área pública (páginas estáticas): início, como participar, cadastro de parceiro, entrar, recuperar/redefinir senha.
-Aplicação autenticada (`/plataforma.html`, navegação por hash, menu conforme perfis):
+Aplicação autenticada (`/plataforma/`, navegação por hash, menu conforme perfis):
 - AACD: Painel, Demandas (lista + nova), Detalhe da demanda (requisitos, arquivos, correspondência e atribuição, produção, inspeção, entrega, histórico), Produção, Qualidade, Parceiros e credenciamento (lista + detalhe), Inventário da rede, Protocolos (lista + detalhe de versões), Relatórios.
 - Parceiro: Painel, Organização e equipe, Impressoras, Disponibilidade, Trabalhos (solicitações, ativos, histórico) e Detalhe do trabalho.
 - Administração: Parceiros e credenciamento (página inicial do administrador, filtrada nos cadastros aguardando aprovação), Inventário da rede, Usuários, Instituições, Configurações, Auditoria, Relatórios.
@@ -202,7 +202,7 @@ java -jar target/hub-aacd.jar    # sobe em http://localhost:8080 (lê .env)
 ```
 
 ```
-html/ css/ javascript/ imagens/   frontend (páginas, estilos, scripts e imagens)
+site/<página>/                    frontend: uma pasta por página (index.html, index.css, index.js), e site/comum/ com o que todas usam
 java/hub/...                      backend por módulo (autenticacao, parceiros, protocolos, demandas, recomendacao, relatorios, administracao, arquivos, auditoria, comum)
 api/hub/api/                      API REST e filtros HTTP
 banco/hub/banco/                  acesso ao MongoDB e dados de demonstração

@@ -86,14 +86,18 @@ public final class Aplicacao {
             cfg.jetty.multipartConfig.maxFileSize(maxMb, SizeUnit.MB);
             cfg.jetty.multipartConfig.maxTotalRequestSize(maxMb + 1, SizeUnit.MB);
             cfg.jetty.multipartConfig.maxInMemoryFileSize(1, SizeUnit.MB);
-            cfg.staticFiles.add(sf -> {
-                sf.hostedPath = "/";
-                sf.directory = "/public";
-                sf.location = Location.CLASSPATH;
-                // Revalida a cada carga: módulos JS de versões diferentes não podem se misturar após atualização.
-                sf.headers = new java.util.HashMap<>(ConfiguracaoHttp.SECURITY_HEADERS);
-                sf.headers.put("Cache-Control", "no-cache");
-            });
+            // Cada pasta de site/ é uma página com o seu index.html: /entrar/ entrega site/entrar/index.html.
+            // A pasta da página inicial vem primeiro para também responder na raiz: "/" entrega site/pagina-inicial/index.html.
+            for (String pasta : List.of("/public/pagina-inicial", "/public")) {
+                cfg.staticFiles.add(sf -> {
+                    sf.hostedPath = "/";
+                    sf.directory = pasta;
+                    sf.location = Location.CLASSPATH;
+                    // Revalida a cada carga: módulos JS de versões diferentes não podem se misturar após atualização.
+                    sf.headers = new java.util.HashMap<>(ConfiguracaoHttp.SECURITY_HEADERS);
+                    sf.headers.put("Cache-Control", "no-cache");
+                });
+            }
         });
         ConfiguracaoHttp.install(app, s.auth(), s.config().publicOrigin(), s.config().trustedProxy(), s.config().cookieSecure());
         RotasApi.register(app, s);

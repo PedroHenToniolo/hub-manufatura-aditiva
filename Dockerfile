@@ -8,10 +8,7 @@ COPY java ./java
 COPY api ./api
 COPY banco ./banco
 COPY testes ./testes
-COPY html ./html
-COPY css ./css
-COPY javascript ./javascript
-COPY imagens ./imagens
+COPY site ./site
 RUN mvn -B -q -DskipTests package
 
 FROM eclipse-temurin:21-jre

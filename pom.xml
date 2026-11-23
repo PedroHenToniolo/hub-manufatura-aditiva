@@ -59,23 +59,12 @@
          api/ e banco/ entram como fontes extras pelo build-helper, testes/ tem os testes JUnit. -->
     <sourceDirectory>java</sourceDirectory>
     <testSourceDirectory>testes</testSourceDirectory>
-    <!-- O Javalin serve o classpath /public: html/ vira a raiz do site e as demais pastas mantêm o nome no endereço. -->
+    <!-- O Javalin serve o classpath /public. Cada pasta de site/ é uma página (site/entrar/ responde em /entrar/),
+         e site/comum/ guarda o que todas as páginas usam. -->
     <resources>
       <resource>
-        <directory>html</directory>
+        <directory>site</directory>
         <targetPath>public</targetPath>
-      </resource>
-      <resource>
-        <directory>css</directory>
-        <targetPath>public/css</targetPath>
-      </resource>
-      <resource>
-        <directory>javascript</directory>
-        <targetPath>public/javascript</targetPath>
-      </resource>
-      <resource>
-        <directory>imagens</directory>
-        <targetPath>public/imagens</targetPath>
       </resource>
     </resources>
     <plugins>

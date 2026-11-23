@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Entrar | Elo3D</title>
+  <link rel="icon" href="../comum/marca.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../comum/base.css">
+  <script type="module" src="index.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/"><img class="brand-mark" src="../comum/marca.svg" alt=""> Elo3D</a>
+      <nav class="topnav" aria-label="Navegação pública">
+        <a href="/">Início</a>
+        <a href="/como-participar/">Como participar</a>
+        <a href="/cadastro/">Cadastro de parceiro</a>
+        <a href="/entrar/" aria-current="page">Entrar</a>
+      </nav>
+    </div>
+  </header>
+  <main id="conteudo" class="page narrow">
+    <h1>Entrar</h1>
+    <div id="demo-hint"></div>
+    <form id="login-form" class="card" novalidate>
+      <div class="field">
+        <label for="email">E-mail</label>
+        <input id="email" name="email" type="email" autocomplete="username" required>
+      </div>
+      <div class="field">
+        <label for="password">Senha</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required>
+      </div>
+      <div class="actions">
+        <button class="btn" type="submit">Entrar</button>
+        <a href="/recuperar-senha/">Esqueci minha senha</a>
+      </div>
+    </form>
+    <p>Ainda não é parceiro? <a href="/cadastro/">Faça o cadastro</a>.</p>
+  </main>
+</body>
+</html>

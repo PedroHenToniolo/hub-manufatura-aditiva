@@ -1,0 +1,25 @@
+/* Página inicial: destaque, perfis da rede e quadro "A rede hoje". Os estilos comuns estão em ../comum/base.css. */
+.hero { display: grid; gap: var(--space-6); grid-template-columns: 1.35fr 1fr; align-items: center; padding: var(--space-6) 0 var(--space-5); }
+.hero h1 { font-size: clamp(2rem, 1.2rem + 2.2vw, 2.85rem); line-height: 1.12; letter-spacing: -0.02em; }
+.hero .lead { font-size: 1.15rem; color: var(--muted); max-width: 60ch; }
+.roles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--space-6); }
+.roles > div { border-top: 1px solid var(--border); padding: var(--space-4) 0 var(--space-3); }
+.roles h3 { margin: 0 0 var(--space-1); }
+.roles p { margin: 0; color: var(--muted); max-width: 52ch; }
+.ledger { background: var(--primary-soft); border-radius: 12px; padding: var(--space-5); }
+.page .ledger h2 { font-size: 1.05rem; color: var(--primary-strong); }
+.ledger dl { margin: 0; }
+.ledger dl > div { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-4); padding: var(--space-3) 0; border-top: 1px solid #b9d8de; }
+.ledger dt { color: var(--muted); }
+.ledger dd { margin: 0; font-weight: 700; font-size: 1.35rem; font-variant-numeric: tabular-nums; color: var(--primary-strong); text-align: right; }
+/* Texto (lista de municípios) cresce com a rede: rótulo em cima, valor embaixo. */
+.ledger dl > .is-text { display: block; }
+.ledger .is-text dd { font-size: 1rem; font-weight: 600; text-align: left; margin-top: 0.15rem; }
+
+@media (max-width: 900px) {
+  .hero { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .hero h1 { font-size: 1.6rem; }
+  .roles { grid-template-columns: 1fr; }
+}

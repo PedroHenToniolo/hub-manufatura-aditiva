@@ -12,6 +12,83 @@ Até 09/11/2026 o projeto se chamava "Hub de Manufatura Aditiva para Saúde". Os
 - Operação, implantação, backup/restauração e retenção de dados: [documentacao/OPERACAO.md](documentacao/OPERACAO.md)
 - Rastreabilidade requisito → implementação → verificação: [documentacao/RASTREABILIDADE.md](documentacao/RASTREABILIDADE.md)
 
+## Como o site funciona
+
+O Elo3D tem dois lados: a AACD, que registra o que precisa ser produzido, e os parceiros, que produzem as peças.
+
+1. **O parceiro se cadastra** em `/cadastro/`, com os dados da organização, das impressoras e dos materiais. O sistema faz uma pré-verificação automática e o cadastro fica "Em análise".
+2. **A AACD analisa o cadastro.** O administrador ou o responsável técnico confere os dados em *Parceiros e credenciamento* e aprova, pede correções ou rejeita. Só depois da aprovação o parceiro recebe trabalhos e convida a própria equipe.
+3. **A equipe da AACD registra uma demanda**: a peça, a prioridade, o prazo, os requisitos técnicos e os arquivos.
+4. **O sistema recomenda parceiros.** Primeiro tira quem não atende os requisitos obrigatórios (credenciamento vigente, impressora disponível, tecnologia, materiais e volume de impressão). Depois ordena os outros por disponibilidade, prazo, proximidade e carga de trabalho, e mostra como cada pontuação foi calculada. A equipe escolhe o parceiro e envia a solicitação.
+5. **O parceiro aceita ou recusa** em *Solicitações e trabalhos*. Ao aceitar, recebe os arquivos e o protocolo de produção.
+6. **O parceiro produz** e registra o andamento e as ocorrências, até mandar a peça para inspeção.
+7. **O responsável técnico da AACD inspeciona** a peça: aprova, pede retrabalho ou reprova. Depois da aprovação, a entrega é registrada e a demanda é concluída.
+
+Cada passo muda a situação da demanda (de "Demanda aberta" até "Concluída") e fica guardado no histórico.
+
+## Como acessar cada página
+
+Site publicado, com dados fictícios: <https://hub-manufatura-aditiva.vercel.app>. Rodando na sua máquina: <http://localhost:8080> (veja [Executar localmente](#executar-localmente)). Os endereços abaixo valem para os dois: é só colocar um deles na frente, por exemplo `https://hub-manufatura-aditiva.vercel.app/entrar/`.
+
+### Páginas públicas
+
+| Endereço | Página | Para que serve |
+|---|---|---|
+| `/` | Início | Apresenta o Elo3D, os números atuais da rede e como o processo funciona. |
+| `/como-participar/` | Como participar | Requisitos, etapas e perguntas frequentes para quem quer ser parceiro produtor. |
+| `/cadastro/` | Cadastro de parceiro | Formulário de cadastro de laboratórios, FabLabs, empresas e voluntários. |
+| `/entrar/` | Entrar | Acesso com e-mail e senha. Depois do login, abre a área logada. |
+| `/recuperar-senha/` | Recuperar senha | Pede o link para criar uma senha nova. |
+| `/redefinir-senha/` | Definir nova senha | Abre pelo link recebido por e-mail (`/redefinir-senha/#token=...`), não direto. |
+
+Cada endereço é uma pasta de `site/` com o seu `index.html`: `/entrar/` abre `site/entrar/index.html`. Quem digitar o endereço sem a barra final (`/entrar`) é levado para `/entrar/`. Os endereços antigos terminados em `.html` não existem mais.
+
+### Área logada
+
+A área logada fica em `/plataforma/`. O menu mostra só as telas do perfil de quem entrou. Sem sessão, o endereço leva para `/entrar/` e, depois do login, volta para a tela pedida.
+
+Depois do login, cada perfil começa numa tela:
+
+- Equipe AACD e responsável técnico: `/plataforma/#/painel`
+- Parceiro: `/plataforma/#/parceiro`
+- Administrador: `/plataforma/#/parceiros?status=EM_ANALISE` (cadastros aguardando aprovação)
+
+As telas usam o trecho depois do `#`:
+
+| Endereço | Tela | Quem acessa |
+|---|---|---|
+| `/plataforma/#/painel` | Painel da AACD | Equipe AACD e responsável técnico |
+| `/plataforma/#/demandas` | Demandas | Equipe AACD e responsável técnico |
+| `/plataforma/#/demandas/nova` | Nova demanda | Equipe AACD |
+| `/plataforma/#/producao` | Produção e acompanhamento | Equipe AACD e responsável técnico |
+| `/plataforma/#/qualidade` | Qualidade e validação | Equipe AACD e responsável técnico |
+| `/plataforma/#/protocolos` | Protocolos e arquivos | Equipe AACD e responsável técnico |
+| `/plataforma/#/parceiros` | Parceiros e credenciamento | Administrador, equipe AACD e responsável técnico |
+| `/plataforma/#/rede` | Inventário da rede | Administrador, equipe AACD e responsável técnico |
+| `/plataforma/#/relatorios` | Relatórios operacionais | Administrador, equipe AACD e responsável técnico |
+| `/plataforma/#/parceiro` | Painel do parceiro | Parceiro |
+| `/plataforma/#/trabalhos` | Solicitações e trabalhos | Parceiro (os trabalhos aparecem depois da aprovação) |
+| `/plataforma/#/impressoras` | Impressoras e materiais | Parceiro |
+| `/plataforma/#/disponibilidade` | Disponibilidade | Parceiro |
+| `/plataforma/#/organizacao` | Organização e equipe | Parceiro |
+| `/plataforma/#/admin/usuarios` | Usuários e perfis | Administrador |
+| `/plataforma/#/admin/instituicoes` | Instituições | Administrador |
+| `/plataforma/#/admin/configuracoes` | Configurações | Administrador |
+| `/plataforma/#/admin/auditoria` | Auditoria | Administrador |
+| `/plataforma/#/conta` | Minha conta | Todos os perfis |
+
+Os detalhes abrem a partir das listas, com o identificador no fim do endereço: `/plataforma/#/demandas/<id>`, `/plataforma/#/trabalhos/<id>`, `/plataforma/#/parceiros/<id>` e `/plataforma/#/protocolos/<id>`.
+
+### Passo a passo com os usuários de demonstração
+
+Os usuários de demonstração estão na tabela de [Executar localmente](#executar-localmente). Na sua máquina, a senha de todos é o valor de `DEMO_PASSWORD` no `.env`. A senha do site publicado fica nas variáveis do Vercel e não está no repositório.
+
+1. Abra `/cadastro/` e cadastre um laboratório com dados fictícios. No fim, a tela mostra o resultado da pré-verificação e avisa que o cadastro depende da aprovação da AACD.
+2. Entre em `/entrar/` como `admin@demo.hub.local`. A primeira tela já lista os cadastros aguardando aprovação: abra o laboratório e aprove.
+3. Saia pelo menu do usuário e entre como `equipe@demo.hub.local`. Em *Demandas*, abra uma demanda com a situação "Demanda aberta", veja a recomendação de parceiros e envie a solicitação ao parceiro escolhido.
+4. Entre como `parceiro.maua@demo.hub.local` (FabLab Universitário Mauá). Em *Solicitações e trabalhos*, abra o pedido que espera resposta e aceite.
+5. Entre como `tecnico@demo.hub.local` para registrar a inspeção das peças que estão em "Aguardando inspeção".
+
 ## Tecnologias
 
 Java 21 · Javalin 6 · driver oficial do MongoDB 5 · MongoDB 7/8 (arquivos em GridFS) · HTML5, CSS e JavaScript puro (módulos ES, sem framework e sem etapa de build) · JUnit 5. Python não é usado (não houve necessidade). O Node.js entra só na análise de código sem uso (Knip); o site não depende dele.
@@ -47,7 +124,7 @@ Acesse <http://localhost:8080>. Com `SEED_DEMO=true` (padrão do `.env.example`)
 
 ### Cadastro e aprovação de parceiros
 
-Quem se cadastra pelo site entra na plataforma, mas só acessa trabalhos e convida a equipe depois que o administrador ou o responsável técnico aprova o credenciamento. O administrador encontra os cadastros pendentes ao entrar (Rede de parceiros, filtro "Aguardando aprovação"). Regras completas em [documentacao/ESPECIFICACAO.md §3.1](documentacao/ESPECIFICACAO.md#31-credenciamento-e-aprovação-de-parceiro).
+Quem se cadastra pelo site entra na plataforma, mas só acessa trabalhos e convida a equipe depois que o administrador ou o responsável técnico aprova o credenciamento. O administrador encontra os cadastros pendentes ao entrar (Parceiros e credenciamento, filtro "Aguardando aprovação"). Regras completas em [documentacao/ESPECIFICACAO.md §3.1](documentacao/ESPECIFICACAO.md#31-credenciamento-e-aprovação-de-parceiro).
 
 ### Ambiente desta máquina (Windows, sem instalação global)
 
@@ -69,9 +146,9 @@ O MongoDB 8.3 instalado no sistema não inicia neste Windows 10 (erro `0xC000013
 mvn -B test
 ```
 
-Os testes de integração sobem a aplicação real numa porta livre e criam um banco MongoDB exclusivo por classe (`hub_test_*`, apagado ao final); exigem MongoDB em `MONGO_URI` (padrão `mongodb://127.0.0.1:27017`). A suíte cobre regras de negócio (máquina de estados, correspondência, pré-verificação, credenciamento, inspeção, protocolos), permissões, validação, segurança (CSRF, injeção NoSQL, bloqueio de conta, cabeçalhos) e fluxos ponta a ponta, incluindo acesso indevido e concorrência na reserva de impressoras.
+Os testes de integração sobem a aplicação real numa porta livre e criam um banco MongoDB exclusivo por classe (`hub_test_*`, apagado ao final); exigem MongoDB em `MONGO_URI` (padrão `mongodb://127.0.0.1:27017`). A suíte cobre regras de negócio (máquina de estados, correspondência, pré-verificação, credenciamento, inspeção, protocolos), permissões, validação, segurança (CSRF, injeção NoSQL, bloqueio de conta, cabeçalhos), os endereços das páginas e fluxos ponta a ponta, incluindo acesso indevido e concorrência na reserva de impressoras.
 
-O mesmo comando mede a cobertura com o JaCoCo e grava o relatório em `target/site/jacoco/index.html`. Em 09/11/2026: 157 testes, 88,3% das linhas e 67,5% dos ramos do backend.
+O mesmo comando mede a cobertura com o JaCoCo e grava o relatório em `target/site/jacoco/index.html`. Em 23/11/2026: 163 testes, 88,3% das linhas e 67,8% dos ramos do backend.
 
 ### Código sem uso (Knip)
 
@@ -85,19 +162,22 @@ npm install
 npm run knip
 ```
 
-Sem nada a apontar, o comando termina sem mensagens. O `knip.json` lista como entrada os quatro scripts carregados pelas páginas HTML (`plataforma/principal.js`, `publico/inicio.js`, `publico/cadastro.js`, `publico/paginas-autenticacao.js`), porque o Knip não lê HTML: uma página nova com script próprio precisa entrar nessa lista. O Knip não analisa Java nem CSS. O `.mcp.json` registra o servidor `@knip/mcp` para o Claude Code, com as ferramentas `knip-run` e `knip-docs`.
+Sem nada a apontar, o comando termina sem mensagens. O `knip.json` usa como entrada o `index.js` de cada pasta de página (`site/*/index.js`), porque o Knip não lê HTML. Uma página nova entra sozinha, desde que o script dela se chame `index.js`. O Knip não analisa Java nem CSS.
 
 ## Estrutura
 
-Uma pasta por tipo de arquivo, na raiz do repositório:
+Na raiz do repositório:
 
 ```
-html/                páginas do site (index.html é a inicial; plataforma.html é a área logada, com rotas por hash)
-css/                 estilos
-javascript/          scripts do navegador (módulos ES)
-  publico/           páginas públicas: início, cadastro, entrar e senha
-  plataforma/        área logada: roteador (principal.js) e telas/
-imagens/             marca e ícone
+site/                o site, com uma pasta por página (index.html, index.css e index.js de cada uma)
+  pagina-inicial/    página inicial, que também responde em /
+  como-participar/   requisitos e etapas para ser parceiro
+  cadastro/          cadastro de parceiro
+  entrar/            login
+  recuperar-senha/   pedido de nova senha
+  redefinir-senha/   nova senha pelo link recebido
+  plataforma/        área logada, com rotas por # e uma tela por arquivo em telas/
+  comum/             o que todas as páginas usam: base.css, api.js, interface.js, campos-impressora.js e marca.svg
 java/hub/            backend Java por módulo
   autenticacao/      sessão, senha (PBKDF2), perfis e matriz de permissões
   parceiros/         parceiros, pré-verificação, credenciamento, inventário
@@ -111,7 +191,9 @@ testes/hub/          testes unitários e de integração (classes terminadas em 
 documentacao/        especificação, arquitetura, API, operação, rastreabilidade, entrega
 ```
 
-O Maven compila `java/`, `api/` e `banco/` juntos (pacote Java `hub`) e empacota `html/`, `css/`, `javascript/` e `imagens/` como o site servido pelo Javalin. Os endereços seguem as pastas: `/css/base.css`, `/javascript/...`, `/imagens/marca.svg`; as páginas de `html/` ficam na raiz do site (`/entrar.html`, `/plataforma.html`).
+O Maven compila `java/`, `api/` e `banco/` juntos (pacote Java `hub`) e empacota a pasta `site/` como o site servido pelo Javalin. Cada pasta de página tem um `index.html`, que chama os arquivos da própria pasta pelo nome (`index.css`, `index.js`) e os comuns por `../comum/`. Por isso a página abre pelo nome da pasta, sem `.html`: `site/entrar/index.html` responde em `/entrar/`. A única configuração em Java é a da página inicial, que também responde na raiz (`/`), em `java/hub/Aplicacao.java`.
+
+Para criar uma página nova, basta criar uma pasta em `site/` com um `index.html`. O teste `PaginasApiTeste` confere se toda pasta abre pelo endereço e se todo arquivo citado nas páginas e todo `import` dos scripts existem.
 
 ## Situação
 

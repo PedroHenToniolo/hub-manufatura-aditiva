@@ -126,7 +126,7 @@ public final class ServicoAutenticacao {
         db.resetTokens.insertOne(new Document("_id", sha256(token)).append("userId", userId).append("purpose", purpose)
                 .append("issuedBy", issuedBy == null ? null : issuedBy.email())
                 .append("createdAt", new Date()).append("expiresAt", Date.from(Instant.now().plus(ttl))));
-        return publicOrigin + "/redefinir-senha.html#token=" + token;
+        return publicOrigin + "/redefinir-senha/#token=" + token;
     }
 
     public void resetPassword(String token, String newPassword) {

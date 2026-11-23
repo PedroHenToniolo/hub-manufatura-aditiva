@@ -1,10 +1,5 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "entry": [
-    "javascript/plataforma/principal.js",
-    "javascript/publico/inicio.js",
-    "javascript/publico/cadastro.js",
-    "javascript/publico/paginas-autenticacao.js"
-  ],
-  "project": ["javascript/**/*.js"]
+  "entry": ["site/*/index.js"],
+  "project": ["site/**/*.js"]
 }

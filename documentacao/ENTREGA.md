@@ -1,5 +1,24 @@
 # Relatório de entrega
 
+## Atualização de 23/11/2026: uma pasta por página
+
+- **Nova organização do site**, a pedido do responsável pelo projeto: as pastas por tipo (`html/`, `css/`, `javascript/`, `imagens/`) deram lugar a `site/`, com uma pasta por página (`pagina-inicial`, `como-participar`, `cadastro`, `entrar`, `recuperar-senha`, `redefinir-senha`, `plataforma`) e a pasta `comum/` com o que todas usam (`base.css`, `api.js`, `interface.js`, `campos-impressora.js`, `marca.svg`). Cada pasta tem um `index.html`, que chama os arquivos dela pelo nome (`index.css`, `index.js`) e os comuns por `../comum/`. Os arquivos foram movidos com `git mv`, e o histórico de cada um continua ligado.
+- **Endereços**: cada página abre pelo nome da pasta, com barra no fim: `/entrar/`, `/cadastro/`, `/plataforma/#/painel`. Sem a barra (`/entrar`), o servidor redireciona para a pasta, mantendo a consulta (`?next=...`). A página inicial também responde na raiz (`/`), pela única configuração em Java (`Aplicacao.java`). As rotas Java de 21/11, que serviam cada página e redirecionavam os endereços terminados em `.html`, foram retiradas: esses endereços antigos agora respondem 404. O link de redefinição de senha passou a `/redefinir-senha/#token=...`.
+- **Scripts**: o antigo `paginas-autenticacao.js`, que atendia três páginas, virou um `index.js` em cada uma (`entrar`, `recuperar-senha`, `redefinir-senha`). `principal.js` virou `plataforma/index.js`, e as telas ficaram em `plataforma/telas/`.
+- **Estilos**: o que só uma página usa saiu de `base.css` para o `index.css` dela (página inicial: destaque, perfis e quadro "A rede hoje"; como participar: chamada para o cadastro; plataforma: menu lateral, painéis, filtros, histórico e recomendação). O resto ficou em `comum/base.css`. Conferido por script que nenhuma regra se perdeu e que a ordem das regras que se sobrepõem continua a mesma. Cadastro, entrar e senha não têm estilo próprio, por isso não têm `index.css`.
+- **Build e publicação**: `pom.xml` empacota `site/` como `/public`; `Dockerfile`, CI (`node --check` em `site/`) e `knip.json` (entrada `site/*/index.js`) acompanham.
+- **Testes**: `PaginasApiTeste` reescrito, com 6 testes: toda pasta de `site/` abre pelo seu `index.html`, com cabeçalhos de segurança; o endereço sem barra redireciona mantendo a consulta; a raiz entrega a página inicial; página inexistente dá 404; todo arquivo citado nas páginas existe; todo `import` dos scripts existe e nada cita endereço terminado em `.html`.
+- **Verificação**: `mvn clean package` com 163 testes passando, 0 falhas; cobertura de 88,3% das linhas (2.529 de 2.864) e 67,8% dos ramos. No navegador: página inicial em `/` com os estilos dela, como participar, cadastro, entrar e redefinir senha; login pela tela de entrada, com volta para `/plataforma/#/conta`; painel, lista e detalhe de demanda com a recomendação; página inicial e painel em 375 px.
+- **Limite**: o redirecionamento do endereço sem barra é feito pelo servidor de arquivos do Jetty, com endereço absoluto. No Vercel, ele pode apontar para `http://` e passar por um redirecionamento a mais para `https://`. Os links do site já usam a barra final e não passam por isso.
+
+## Atualização de 21/11/2026: endereços das páginas sem ".html"
+
+- **Endereços novos**: as páginas abrem sem a extensão: `/como-participar`, `/cadastro`, `/entrar`, `/recuperar-senha`, `/redefinir-senha` e `/plataforma`. A inicial continua em `/`.
+- **Endereços antigos**: `/entrar.html` e os outros redirecionam (301) para o endereço novo, com a mesma consulta (`?next=...`). Links de redefinição de senha enviados antes da mudança continuam funcionando, porque o navegador mantém o `#token=...` no redirecionamento. `/index.html` redireciona para `/`.
+- **Como funciona**: o arquivo `java/hub/Aplicacao.java`, que já monta o servidor, registra uma rota para cada página da pasta `html/`. Uma página nova precisa entrar na lista `PAGINAS` desse arquivo; o teste `PaginasApiTeste` falha se a pasta e a lista não baterem. A página inicial também ganhou rota própria: deixada para os arquivos estáticos, `/` seria repassada internamente para `/index.html` e voltaria para `/` em laço.
+- **Links**: páginas, scripts e o e-mail de redefinição de senha passaram a usar os endereços sem extensão. O mesmo teste confere que nenhum link de `html/` ou `javascript/` aponta para um arquivo `.html`.
+- **README** reescrito, com um passo a passo do uso do site e a lista de endereços de cada página e tela.
+
 ## Atualização de 17/11/2026: pastas por tipo e nomes em português
 
 - **Uma pasta por tipo na raiz**: `html/`, `css/`, `javascript/`, `imagens/`, `java/`, `api/`, `banco/`, `testes/` e `documentacao/`. A pasta `src/` deixou de existir. O `pom.xml` aponta o código para `java/` (com `api/` e `banco/` como fontes extras, pelo build-helper-maven-plugin), os testes para `testes/` e monta o site a partir das pastas do frontend; `Dockerfile`, CI e `knip.json` acompanham.
