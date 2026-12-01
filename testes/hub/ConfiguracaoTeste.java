@@ -1,12 +1,25 @@
 package hub;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class ConfiguracaoTeste {
+
+    @Test
+    void readsTheFirstSettingOfUtf8FilesSavedWithBom(@TempDir Path dir) throws IOException {
+        Path file = dir.resolve(".env");
+        Files.writeString(file, "\uFEFFAPP_ENV=dev\r\nPORT=8081\r\n");
+        Configuracao config = Configuracao.from(Configuracao.readDotEnv(file));
+        assertTrue(config.isDev());
+        assertEquals(8081, config.port());
+    }
 
     @Test
     void encryptionKeyIsRequired() {

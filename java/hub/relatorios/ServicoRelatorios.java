@@ -68,10 +68,10 @@ public final class ServicoRelatorios {
                                 and(eq("kind", "PARTNER"), eq("accreditation.status", "EM_ANALISE"))))
                         .append("filesToHomologate", db.demands.countDocuments(and(in("status", List.of("RASCUNHO", "ABERTA")),
                                 elemMatch("files", eq("status", "PENDENTE")))))
-                        .append("awaitingInspection", db.demands.countDocuments(eq("status", "AGUARDANDO_INSPECAO")))
-                        .append("awaitingAcceptance", db.demands.countDocuments(eq("status", "AGUARDANDO_ACEITE")))
-                        .append("openUnassigned", db.demands.countDocuments(eq("status", "ABERTA")))
-                        .append("readyToComplete", db.demands.countDocuments(eq("status", "ENTREGA_REGISTRADA"))));
+                        .append("awaitingInspection", counts.getOrDefault("AGUARDANDO_INSPECAO", 0))
+                        .append("awaitingAcceptance", counts.getOrDefault("AGUARDANDO_ACEITE", 0))
+                        .append("openUnassigned", counts.getOrDefault("ABERTA", 0))
+                        .append("readyToComplete", counts.getOrDefault("ENTREGA_REGISTRADA", 0)));
     }
 
     public Document partnerDashboard(UsuarioAtual user) {

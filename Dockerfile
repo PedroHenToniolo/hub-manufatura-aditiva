@@ -1,5 +1,4 @@
 # Imagem de produção, usada também pelo Vercel (Container Runtime; ver documentacao/OPERACAO.md).
-# Build verificado no Vercel em 02/11/2026; não executada localmente (Docker não está instalado na máquina de desenvolvimento).
 FROM maven:3.9.9-eclipse-temurin-21 AS build
 WORKDIR /src
 COPY pom.xml .
@@ -7,9 +6,8 @@ RUN mvn -B -q dependency:go-offline
 COPY java ./java
 COPY api ./api
 COPY banco ./banco
-COPY testes ./testes
 COPY site ./site
-RUN mvn -B -q -DskipTests package
+RUN mvn -B -q -Dmaven.test.skip=true package
 
 FROM eclipse-temurin:21-jre
 RUN useradd --system --uid 10001 hub

@@ -28,6 +28,10 @@ jobs:
         env:
           MONGO_URI: mongodb://127.0.0.1:27017
       - name: Verificar sintaxe do JavaScript
-        run: for f in $(find site -name '*.js'); do node --check "$f"; done
+        run: |
+          shopt -s globstar
+          for file in site/**/*.js; do
+            node --input-type=module --check < "$file" || exit 1
+          done
       - name: Empacotar
         run: mvn -B -DskipTests package

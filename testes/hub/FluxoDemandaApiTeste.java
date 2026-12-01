@@ -286,6 +286,9 @@ class FluxoDemandaApiTeste extends BaseTesteApi {
         Session staff = login("equipe");
         JsonNode dash = staff.get("/api/dashboard").json();
         assertTrue(dash.path("byStatus").path("CONCLUIDA").path("count").asInt() >= 1);
+        Map.of("awaitingInspection", "AGUARDANDO_INSPECAO", "awaitingAcceptance", "AGUARDANDO_ACEITE",
+                "openUnassigned", "ABERTA", "readyToComplete", "ENTREGA_REGISTRADA").forEach((field, status) ->
+                assertEquals(dash.path("byStatus").required(status).required("count"), dash.path("pending").required(field)));
         assertTrue(dash.path("capacity").has("printersAvailable"));
         JsonNode report = staff.get("/api/reports").json();
         assertTrue(report.path("inspections").path("APROVADA").asInt() >= 1);

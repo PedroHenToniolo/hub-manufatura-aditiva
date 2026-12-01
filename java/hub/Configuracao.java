@@ -81,6 +81,7 @@ public record Configuracao(
         if (!Files.isRegularFile(file)) return out;
         try {
             for (String line : Files.readAllLines(file)) {
+                if (line.startsWith("\uFEFF")) line = line.substring(1);
                 String t = line.strip();
                 int eq = t.indexOf('=');
                 if (t.isEmpty() || t.startsWith("#") || eq < 1) continue;
